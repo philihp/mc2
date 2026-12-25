@@ -44,8 +44,9 @@ Open `/?demo` to see the site with invented data and no extension.
 
 `#/fly` shows the steps to fly the citadel fuel tasks that you hold: the load,
 each jump and each hauler trip, one at a time, with a button to mark each
-step done. Fly finds your tasks by your RC2 names (Settings, Pilot). It reads
-the exact amounts from the notes of `/api/tasks/active`. The flight and its
+step done. Fly shows the tasks of the pilot that you select in its "Flying
+as" list, and remembers that pilot for the next visit. It reads the exact
+amounts from the notes of `/api/tasks/active`. The flight and its
 marks stay in localStorage until you end it. If you claim more tasks during a
 flight, Fly plans the steps that are not done again, from where you are.
 

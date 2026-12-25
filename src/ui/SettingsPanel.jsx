@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { delugeHold } from '../config.js'
 import { defaults } from './settings.js'
 
@@ -22,30 +22,6 @@ const Text = ({ id, label, value, onChange }) => (
     />
   </Row>
 )
-
-// The text stays as typed; the list changes when the field loses focus.
-function Names({ value, onChange }) {
-  const [text, setText] = useState(value.join(', '))
-  const commit = () =>
-    onChange(
-      text
-        .split(',')
-        .map((x) => x.trim())
-        .filter(Boolean),
-    )
-  return (
-    <Row id="names" label="RC2 names, with commas">
-      <input
-        id="names"
-        type="text"
-        value={text}
-        spellCheck="false"
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-      />
-    </Row>
-  )
-}
 
 const Volume = ({ id, label, value, onChange }) => (
   <Row id={id} label={label}>
@@ -288,10 +264,6 @@ export function SettingsPanel({
             on={onCharacters}
           />
         )}
-        <fieldset>
-          <legend>Pilot</legend>
-          <Names value={s.rc2Names ?? []} onChange={(rc2Names) => set({ rc2Names })} />
-        </fieldset>
         <fieldset>
           <legend>Extension</legend>
           <Text

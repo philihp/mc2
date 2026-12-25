@@ -4,7 +4,7 @@
 // The shape of an active task row is not in the specification. So the match
 // is tolerant: it takes the first id in the row that is a structure in the
 // citadel list, and else a structure whose name is in the notes.
-import { ascend, filter, map, pipe, prop, sortWith, uniqBy } from 'ramda'
+import { ascend, countBy, equals, filter, map, pipe, prop, reject, sortWith, toPairs } from 'ramda'
 import { gasByDrill, parseNotes, toTask, volumeOf } from './tasks.js'
 
 // A pilot name from a string, a number or an object such as { name }.
@@ -79,11 +79,32 @@ export const assignedTasks = (now, citadels, metenoxes, active) => {
   )(citadels ?? [])
 }
 
-// The tasks that one of these pilot names holds.
-export const heldBy = (assigned, names) => {
-  const want = new Set((names ?? []).map(fold))
-  return (assigned ?? []).filter((t) => want.has(fold(t.assignee)))
+const assigneeKey = pipe(prop('assignee'), fold)
+
+// The tasks that this pilot holds. No pilot holds nothing.
+export const heldBy = (assigned, pilot) =>
+  pilot ? filter(pipe(assigneeKey, equals(fold(pilot))), assigned ?? []) : []
+
+// The pilots who hold a task now, with their count of tasks, in name order:
+// [{ name, count }]. RC2 writes one pilot with different case at times; they
+// are one pilot, with the first spelling.
+export const assignees = (assigned) => {
+  const tasks = reject(pipe(prop('assignee'), equals('?')), assigned ?? [])
+  const spelling = Object.fromEntries([...tasks].reverse().map((t) => [assigneeKey(t), t.assignee]))
+  return pipe(
+    countBy(assigneeKey),
+    toPairs,
+    map(([key, count]) => ({ name: spelling[key], count })),
+    sortWith([ascend(pipe(prop('name'), fold))]),
+  )(tasks)
 }
 
-export const assignees = (assigned) =>
-  pipe(map(prop('assignee')), uniqBy(fold), sortWith([ascend((x) => fold(x))]))(assigned ?? [])
+// The choices for "Flying as": the pilots who hold tasks, and the saved pilot
+// with no tasks when RC2 does not show that pilot now.
+export const pilotChoices = (assigned, pilot) => {
+  const choices = assignees(assigned)
+  const known = !pilot || choices.some((c) => fold(c.name) === fold(pilot))
+  return known
+    ? choices
+    : sortWith([ascend(pipe(prop('name'), fold))], [...choices, { name: pilot, count: 0 }])
+}

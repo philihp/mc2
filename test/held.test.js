@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { assignedTasks, assignees, heldBy, notesById, personName } from '../src/rc2/held.js'
+import {
+  assignedTasks,
+  assignees,
+  heldBy,
+  notesById,
+  personName,
+  pilotChoices,
+} from '../src/rc2/held.js'
 import { citadelRow } from './fixtures/synthetic.js'
 
 const now = Date.parse('2030-01-01T00:00:00Z')
@@ -71,12 +78,38 @@ test('held tasks take the exact amounts from the notes, else the estimate', () =
   assert.equal(tasks.find((t) => t.id === 11).estimate, true)
 })
 
-test('heldBy matches pilot names without case', () => {
+test('heldBy matches the pilot name without case', () => {
   const tasks = assignedTasks(now, rows, [], [])
   assert.deepEqual(
-    heldBy(tasks, ['Ada Pilot']).map((t) => t.id),
+    heldBy(tasks, 'ada pilot').map((t) => t.id),
     [11, 14],
   )
-  assert.deepEqual(heldBy(tasks, []), [])
-  assert.deepEqual(assignees(tasks), ['Ada Pilot', 'Bo Hauler'])
+  assert.deepEqual(heldBy(tasks, null), [])
+  assert.deepEqual(assignees(tasks), [
+    { name: 'Ada Pilot', count: 2 },
+    { name: 'Bo Hauler', count: 1 },
+  ])
+})
+
+test('assignees folds case and leaves out unknown pilots', () => {
+  const tasks = [
+    { id: 1, assignee: 'Bo Hauler' },
+    { id: 2, assignee: 'bo hauler' },
+    { id: 3, assignee: '?' },
+    { id: 4, assignee: 'Ada Pilot' },
+  ]
+  assert.deepEqual(assignees(tasks), [
+    { name: 'Ada Pilot', count: 1 },
+    { name: 'Bo Hauler', count: 2 },
+  ])
+})
+
+test('pilotChoices keeps the saved pilot when that pilot holds no task now', () => {
+  const tasks = [{ id: 1, assignee: 'Bo Hauler' }]
+  assert.deepEqual(pilotChoices(tasks, 'Ada Pilot'), [
+    { name: 'Ada Pilot', count: 0 },
+    { name: 'Bo Hauler', count: 1 },
+  ])
+  assert.deepEqual(pilotChoices(tasks, 'bo hauler'), [{ name: 'Bo Hauler', count: 1 }])
+  assert.deepEqual(pilotChoices(tasks, null), [{ name: 'Bo Hauler', count: 1 }])
 })
