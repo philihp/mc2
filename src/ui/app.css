@@ -35,6 +35,18 @@
   --ok: #3ecf7e;
   --urgent: #e3b341;
   --bad: #f0555c;
+  /* Each mode has its color: Plan is violet, Fly is cyan. */
+  --plan: #8f8ff5;
+  --plan-select: #2a2a4c;
+  --fly: #3cc6e6;
+  --fly-select: #123a48;
+  --mode: var(--plan);
+  /* Each ship type has its color. */
+  --ship-jf: #6ea8ff;
+  --ship-blops: #f277c6;
+  --ship-deluge: #ff9057;
+  --ship-covops: #d7dae0;
+  --ship-cyno: var(--ok);
   --sans: 'Eve Sans Neue', ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --wide: 'Eve Sans Neue Expanded', 'Eve Sans Neue', ui-sans-serif, sans-serif;
   --mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
@@ -184,82 +196,155 @@ button:disabled {
   gap: 10px;
 }
 
-/* header: the brand and the mode, then the kind and the connections */
-.bar {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px 22px;
-  background: var(--panel);
-  border: 1px solid var(--edge);
-  border-radius: 8px;
+/* header: the brand, the mode, the connections and the links */
+.app[data-mode='fly'] {
+  --mode: var(--fly);
+  --route: var(--fly);
+  --select: var(--fly-select);
 }
-.bar-row {
+.bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
+  gap: 12px 22px;
+  padding: 14px 22px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  box-shadow: inset 0 2px 0 var(--mode);
 }
-.brand {
-  display: flex;
-  align-items: baseline;
-  gap: 22px;
-}
-.brand .name {
+.bar .name {
   font: 700 14px/1 var(--wide);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.tabs {
+.bar-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* the main switch: Plan or Fly */
+.modes {
   display: inline-flex;
+  gap: 6px;
+}
+.mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
-  font-size: 15px;
-  color: var(--dim);
+  min-height: 44px;
+  min-width: 112px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--tone);
+  font: 700 15px/1 var(--wide);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-.tab {
-  color: var(--link);
-  text-decoration: none;
+.mode-plan {
+  --tone: var(--plan);
 }
-.tab.on {
-  color: var(--text);
-  font-weight: 700;
+.mode-fly {
+  --tone: var(--fly);
 }
-.tab-count {
-  margin-left: 5px;
-  font-size: 12px;
+.mode:hover {
+  border-color: var(--tone);
+  color: var(--tone);
+}
+.mode.on,
+.mode.on:hover {
+  background: var(--tone);
+  border-color: var(--tone);
+  color: var(--bg);
+}
+.mode-count {
+  min-width: 20px;
+  padding: 3px 6px;
+  border-radius: 10px;
+  background: var(--tone);
+  color: var(--bg);
+  font: 700 12px/1 var(--mono);
+  text-align: center;
+}
+.mode.on .mode-count {
+  background: var(--bg);
+  color: var(--tone);
+}
+.mode-num {
+  color: var(--mode);
+}
+/* the mission kinds: the tabs of the mission list */
+.kind-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.kind-tabs button {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
   color: var(--muted);
 }
-.kinds {
-  display: inline-flex;
-  border: 1px solid var(--link);
-  border-radius: 5px;
-  overflow: hidden;
+.kind-tabs button:not(.on):not(:disabled):hover {
+  background: var(--panel);
 }
-.kinds button {
+.kind-tabs button:not(.on) .kind-ships {
+  opacity: 0.7;
+}
+.kind-tabs button:not(.on):not(:disabled):hover .kind-ships {
+  opacity: 1;
+}
+.kind-tabs button.on {
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow:
+    inset 0 2px 0 var(--mode),
+    0 1px 0 var(--panel);
+  color: var(--text);
+}
+.kind-tabs button:disabled .ship-mark {
+  color: var(--dim);
+}
+.kind-ships {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
-  padding: 0 10px;
-  border: 0;
-  border-left: 1px solid var(--link);
-  border-radius: 0;
-  background: transparent;
-  color: var(--link);
 }
-.kinds button:first-child {
-  border-left: 0;
+.kind-count {
+  font: 700 12.5px/1 var(--mono);
 }
-.kinds button.on {
-  background: var(--select);
-  color: var(--text);
+.kind-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
-.kinds button:disabled {
-  color: var(--dim);
-  cursor: default;
+.ship-jf {
+  color: var(--ship-jf);
 }
-.kinds button:disabled .ship-mark path[fill='#3ecf7e'] {
-  fill: var(--dim);
+.ship-blops {
+  color: var(--ship-blops);
+}
+.ship-deluge {
+  color: var(--ship-deluge);
+}
+.ship-covops {
+  color: var(--ship-covops);
+}
+.ship-cyno {
+  color: var(--ship-cyno);
 }
 .ship-mark {
   flex: none;
@@ -269,6 +354,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-left: auto;
 }
 .conns {
   display: inline-flex;
@@ -360,6 +446,9 @@ button:disabled {
   background: var(--panel);
   border: 1px solid var(--edge);
   border-radius: 8px;
+}
+.card.urgent {
+  box-shadow: inset 3px 0 0 var(--urgent);
 }
 .card.selected {
   border-color: var(--route);
@@ -459,6 +548,12 @@ h1.area {
 .count b {
   font: 700 13px var(--mono);
   color: var(--text);
+}
+.count.part-jumps b {
+  color: var(--route);
+}
+.count.part-cynos b {
+  color: var(--ok);
 }
 .count.zero,
 .count.zero b {
@@ -729,6 +824,16 @@ input.num {
   .body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+  .kind-tabs {
+    gap: 2px;
+  }
+  .kind-tabs button {
+    gap: 6px;
+    padding: 0 4px;
+  }
+  .kind-ships {
+    gap: 3px;
+  }
 }
 /* 480: one column, the narrow window beside EVE */
 @media (max-width: 640px) {
@@ -741,15 +846,18 @@ input.num {
   }
   .bar {
     padding: 12px 14px;
-    gap: 10px;
+    gap: 10px 12px;
+  }
+  .mode {
+    min-width: 0;
+    padding: 0 14px;
   }
   .bar-right {
-    flex: 1 1 auto;
-    justify-content: flex-end;
+    flex: 1 1 100%;
+    justify-content: space-between;
   }
-  .kinds button {
-    padding: 0 7px;
-    gap: 3px;
+  .bar-links {
+    margin-left: auto;
   }
   /* The map comes first in one column. */
   .col-side {
@@ -784,14 +892,8 @@ input.num {
     flex-direction: column;
     align-items: stretch;
   }
-  .brand {
-    gap: 12px;
-  }
-  .brand .name {
+  .bar .name {
     letter-spacing: 0.1em;
-  }
-  .bar-row {
-    gap: 10px 12px;
   }
   .panel {
     padding: 14px;
@@ -963,7 +1065,7 @@ button.wide {
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--link);
+  border: 1px solid var(--mode);
   border-radius: 6px;
   background: var(--select);
 }

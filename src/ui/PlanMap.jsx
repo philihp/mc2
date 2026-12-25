@@ -8,7 +8,8 @@ const C = {
   gate: '#26272c',
   dot: '#3d3f46',
   region: '#5d6068',
-  line: '#8f8ff5',
+  // The color of the mode: Plan or Fly.
+  line: 'var(--route)',
   text: '#f4f4f5',
   muted: '#9a9da5',
   panel: '#1f2024',

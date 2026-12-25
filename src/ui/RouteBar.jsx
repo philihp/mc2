@@ -9,7 +9,8 @@ import { useState } from 'react'
 import { DAY, URGENT_DAYS } from '../config.js'
 
 const C = {
-  line: '#8f8ff5',
+  // The color of the mode: Plan or Fly.
+  line: 'var(--route)',
   text: '#f4f4f5',
   panel: '#1f2024',
   urgent: '#e3b341',

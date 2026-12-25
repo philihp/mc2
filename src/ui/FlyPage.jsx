@@ -19,6 +19,7 @@ import {
 import { heldBy, pilotChoices } from '../rc2/held.js'
 import { duration, mainRegion, n } from './format.js'
 import { Copy, Tri, Warn } from './icons.jsx'
+import { KindMarks } from './KindTabs.jsx'
 import { TimeLeft } from './MissionCard.jsx'
 import { CynoLine } from './Cyno.jsx'
 import { Cargo, Marker, dockLine, isUrgent } from './MissionPage.jsx'
@@ -63,8 +64,8 @@ function CopyText({ text, label }) {
 
 const Check = () => (
   <svg className="marker" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-    <circle cx="9" cy="9" r="6.5" fill="none" stroke="#9a9da5" strokeWidth="1.3" />
-    <path d="M6 9.2 8 11.2 12 7" fill="none" stroke="#9a9da5" strokeWidth="1.5" />
+    <circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--ok)" strokeWidth="1.3" />
+    <path d="M6 9.2 8 11.2 12 7" fill="none" stroke="var(--ok)" strokeWidth="1.5" />
   </svg>
 )
 
@@ -637,6 +638,7 @@ export function FlyPage({
                 )}
               />
               <div className="fly-row small">
+                <KindMarks kind={shown.mission.kind} />
                 <span className="grow" />
                 <TimeLeft mission={shown.mission} now={now} prefix="next out in " />
               </div>

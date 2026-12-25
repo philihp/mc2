@@ -52,7 +52,8 @@ flight, Fly plans the steps that are not done again, from where you are.
 
 ## Mission kinds
 
-The header switch selects one of four kinds. Each kind is a set of three
+The header switch selects the mode: Plan or Fly. In Plan, the tabs above the
+mission list select one of four kinds. Each kind is a set of three
 accounts:
 
 | Kind                                   | Fuel goes in                                                                                 | Jumps                                 | Stops                           | Cynos                 |
