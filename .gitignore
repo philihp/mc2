@@ -8,3 +8,5 @@ dist-extension/
 rc2-data/
 *.rc2.json
 dist-extension.zip
+.vercel
+.env*.local
