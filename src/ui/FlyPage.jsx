@@ -273,7 +273,9 @@ export function PlaceCard({ index, leg, mission, tasks, names, now, fueled }) {
               </div>
             </span>
             <span
-              className={fueled.has(run.taskId) ? 'ok-text' : isUrgent(task, now) ? 'warn' : 'muted'}
+              className={
+                fueled.has(run.taskId) ? 'ok-text' : isUrgent(task, now) ? 'warn' : 'muted'
+              }
             >
               {fueled.has(run.taskId) ? 'fueled' : left(task)}
             </span>

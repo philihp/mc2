@@ -7,3 +7,6 @@ dist-extension/
 # Never commit RC2 data. Keep any local capture here, outside git.
 rc2-data/
 *.rc2.json
+dist-extension.zip
+.vercel
+.env*.local

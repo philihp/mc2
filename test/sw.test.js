@@ -77,3 +77,12 @@ test('a page request with a query gets the kept page; another origin goes to the
   assert.deepEqual(other, [])
   assert.deepEqual(w.fetched, [])
 })
+
+test('a folder page such as /privacy/ gets its kept index.html', async () => {
+  const w = runWorker(serviceWorkerSource(['privacy/index.html'], 'v'))
+  await w.fire('install')
+  const [page] = await w.fire('fetch', {
+    request: { url: 'https://mc2.example/privacy/', method: 'GET', mode: 'navigate' },
+  })
+  assert.equal(page, 'body of /privacy/index.html')
+})
