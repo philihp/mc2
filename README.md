@@ -5,6 +5,11 @@ GSOL citadel fuel tasks from RC2, groups them, and shows missions with steps and
 
 The site is static. It keeps the settings and the last RC2 read in the browser (`localStorage`). No data goes to a server.
 
+The root page (`/`) shows the home page until the extension is installed, and then the Plan and Fly
+modes. It finds the extension with an operation that the extension refuses
+(`src/ui/presence.js`), so the check reads no RC2 data. `?demo` always opens the app, and the home
+page stays at `/welcome/`.
+
 ## Parts
 
 | Folder         | Contents                                                          |
