@@ -1,0 +1,4 @@
+data/map.json
+pnpm-lock.yaml
+dist/
+dist-extension/

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Mission Control for RC2",
+  "version": "0.1.0",
+  "description": "Lets the Mission Control site read the open GSOL citadel fuel tasks from RC2 with your own RC2 login, and the positions and clones of your cyno characters from EVE or Edencom Link.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArEEVi8reCjEgEL1CzvNH8U7W5xzWIEXyWvycSGYCMTCmZXqaHHiWOL0UakbSMJP5cBkr9kwlEUWrU+EaAjWjip6T3RbVv7GzyMdvIZrWAjl3iBq78lQzWxbc5yX8u/qL+xGPbzkj9SDc5Bpc3Uu6fTcuI4KqEKPuDVCE/KZx1/xBFVK9dhLxkqyGN6mP+Tc9Qq7V4PMtb8X+7WEv4x+E5TJoPWbW7Wm/9cQOIr5/QV+sDilv2tMAIZAGTQfDcpyuwiUnJmbqE2x7kZ7lC8k048/ZmMxtG9uYgw7cVSWaYRd9rAojz9QjclwfjYugQlsE+Ud2KFOHENsgFKd/Ynt9VwIDAQAB",
+  "minimum_chrome_version": "116",
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "host_permissions": [
+    "https://rc2.goonfleet.com/*",
+    "https://login.eveonline.com/*",
+    "https://esi.evetech.net/*",
+    "https://edencom.link/*"
+  ],
+  "externally_connectable": {
+    "matches": ["https://mc2.edencom.link/*"]
+  },
+  "permissions": ["identity", "storage"]
+}

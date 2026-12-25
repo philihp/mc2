@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mission Control: confirm the claim</title>
+    <link rel="stylesheet" href="confirm.css" />
+  </head>
+  <body>
+    <header>
+      <span class="name">Mission Control</span>
+      <span id="origin" class="muted"></span>
+    </header>
+    <main>
+      <h1 id="title">Claim tasks in RC2</h1>
+      <ul id="items"></ul>
+      <p id="gone" class="muted" hidden>This claim is no longer open.</p>
+      <div class="buttons">
+        <button id="claim" type="button" class="primary" disabled>Claim</button>
+        <button id="cancel" type="button">Cancel</button>
+      </div>
+    </main>
+    <script type="module" src="confirm.js"></script>
+  </body>
+</html>

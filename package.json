@@ -1,0 +1,35 @@
+{
+  "name": "mission-control",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Plans refueling missions for Goonswarm jump freighter pilots from the open RC2 citadel fuel tasks.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/**/*.test.js\"",
+    "lint": "eslint .",
+    "pretty": "prettier --write .",
+    "plan:demo": "node scripts/plan-demo.js",
+    "build:map": "node scripts/build-map.js",
+    "build:extension": "node scripts/build-extension.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "ramda": "^0.33.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.5"
+  }
+}

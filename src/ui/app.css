@@ -1,0 +1,1161 @@
+@font-face {
+  font-family: 'Eve Sans Neue';
+  src: url('/fonts/evesansneue-regular.otf') format('opentype');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Eve Sans Neue';
+  src: url('/fonts/evesansneue-bold.otf') format('opentype');
+  font-weight: 600 700;
+}
+@font-face {
+  font-family: 'Eve Sans Neue Expanded';
+  src: url('/fonts/evesansneue-expanded.otf') format('opentype');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Eve Sans Neue Expanded';
+  src: url('/fonts/evesansneue-expandedbold.otf') format('opentype');
+  font-weight: 600 700;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #17181a;
+  --panel: #1f2024;
+  --edge: #2b2c31;
+  --line: #34353b;
+  --text: #f4f4f5;
+  --muted: #9a9da5;
+  --dim: #6c6f76;
+  --link: #a996f0;
+  --link-hover: #c3b6f7;
+  --route: #8f8ff5;
+  --select: #2a2a4c;
+  --ok: #3ecf7e;
+  --urgent: #e3b341;
+  --bad: #f0555c;
+  --sans: 'Eve Sans Neue', ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --wide: 'Eve Sans Neue Expanded', 'Eve Sans Neue', ui-sans-serif, sans-serif;
+  --mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font: 400 14px/1.5 var(--sans);
+  background: var(--bg);
+  color: var(--text);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--wide);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+h1 {
+  font-size: 21px;
+}
+h2 {
+  font-size: 15px;
+}
+h3 {
+  font-size: 14px;
+}
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--link-hover);
+}
+code {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12.5px;
+}
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.strong {
+  color: var(--text);
+}
+.warn {
+  color: var(--urgent);
+}
+.error {
+  color: var(--bad);
+}
+.grow {
+  flex: 1 1 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* buttons: lavender is clickable, a gray border is a readout */
+button,
+.button {
+  font: 600 12.5px/1 var(--sans);
+  color: var(--link);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.outline,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--link);
+  border-radius: 5px;
+  background: transparent;
+  white-space: nowrap;
+}
+.outline:hover:not(:disabled) {
+  color: var(--link-hover);
+  border-color: var(--link-hover);
+}
+.outline.small {
+  min-height: 30px;
+  padding: 0 10px;
+}
+.outline.icon {
+  width: 34px;
+  padding: 0;
+}
+.primary {
+  background: var(--route);
+  border-color: var(--route);
+  color: var(--bg);
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 20px;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.link:hover {
+  color: var(--link-hover);
+}
+
+/* page */
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* header: the brand and the mode, then the kind and the connections */
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 22px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+}
+.brand .name {
+  font: 700 14px/1 var(--wide);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tabs {
+  display: inline-flex;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--dim);
+}
+.tab {
+  color: var(--link);
+  text-decoration: none;
+}
+.tab.on {
+  color: var(--text);
+  font-weight: 700;
+}
+.tab-count {
+  margin-left: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.kinds {
+  display: inline-flex;
+  border: 1px solid var(--link);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-left: 1px solid var(--link);
+  border-radius: 0;
+  background: transparent;
+  color: var(--link);
+}
+.kinds button:first-child {
+  border-left: 0;
+}
+.kinds button.on {
+  background: var(--select);
+  color: var(--text);
+}
+.kinds button:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+.kinds button:disabled .ship-mark path[fill='#3ecf7e'] {
+  fill: var(--dim);
+}
+.ship-mark {
+  flex: none;
+  display: block;
+}
+.bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.conns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.conn .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+.conn.ok .dot {
+  background: var(--ok);
+}
+.conn.old .dot {
+  background: var(--urgent);
+}
+.conn.bad {
+  color: var(--bad);
+}
+.conn.bad .dot {
+  background: var(--bad);
+}
+
+/* two columns */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 476px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.col-main,
+.col-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.single {
+  max-width: 640px;
+}
+.list-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 4px 2px 0;
+}
+.list-head h1 {
+  font-size: 24px;
+}
+.note {
+  margin: 0 2px;
+}
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* mission card */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 6px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.card.selected {
+  border-color: var(--route);
+}
+.card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 5px;
+  border: 1px solid var(--route);
+  border-radius: 5px;
+  color: var(--text);
+  font: 700 11.5px/1 var(--sans);
+  flex: none;
+}
+.card.selected .badge,
+.badge.on {
+  background: var(--route);
+  color: var(--bg);
+}
+.badge.big {
+  height: 22px;
+  min-width: 26px;
+  font-size: 13px;
+}
+.area {
+  font-weight: 700;
+  font-size: 15px;
+  font-family: var(--sans);
+}
+h1.area {
+  font-family: var(--wide);
+  font-size: 21px;
+}
+.left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.left.urgent {
+  color: var(--urgent);
+}
+.route {
+  display: flex;
+  align-items: flex-start;
+  height: 41px;
+}
+.route svg {
+  flex: none;
+  display: block;
+}
+.route-seg {
+  min-width: 7px;
+  height: 2px;
+  margin-top: 15px;
+  background: var(--route);
+}
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 30px;
+}
+.count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--link);
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.count b {
+  font: 700 13px var(--mono);
+  color: var(--text);
+}
+.count.zero,
+.count.zero b {
+  color: var(--dim);
+  font-weight: 400;
+}
+.card-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+}
+
+/* not planned */
+.unplanned ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.unplanned li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--edge);
+}
+.unplanned-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* states */
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+}
+.state h2 {
+  font-size: 19px;
+}
+.state ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.state p {
+  margin: 0;
+}
+.busy {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--route) 0 40%, var(--line) 40%);
+  background-size: 250% 100%;
+  animation: busy 1.4s linear infinite;
+}
+@keyframes busy {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* mission page */
+.mission-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mission-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mission-nav .link {
+  margin-right: 8px;
+}
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.load {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.load-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.load-bar span {
+  background: #a9acb4;
+}
+.load-bar span.urgent {
+  background: var(--urgent);
+}
+.load-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.steps ol {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  position: relative;
+}
+.step {
+  display: flex;
+  gap: 14px;
+  padding: 6px 0 10px;
+  position: relative;
+}
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 8.5px;
+  top: 26px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--line);
+}
+.marker {
+  flex: none;
+  margin-top: 1px;
+}
+.step-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 15px;
+}
+.task {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.task-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.task-name {
+  overflow-wrap: anywhere;
+}
+.cargo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cargo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cargo-list + .cargo-list {
+  padding-top: 14px;
+  border-top: 1px solid var(--edge);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--edge);
+}
+td {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--edge);
+}
+tfoot td {
+  border-bottom: 0;
+}
+.num {
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* settings */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 20px;
+  overflow: auto;
+  background: rgb(0 0 0 / 0.5);
+}
+.settings {
+  width: 440px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.settings fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.settings legend {
+  width: 100%;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font: 700 15px/1.25 var(--wide);
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.field label {
+  flex: 1;
+}
+.field-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+input {
+  width: 190px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--text);
+  font: 400 13px/1.6 var(--sans);
+}
+input.num {
+  width: 120px;
+}
+
+/* 768: the header wraps; the columns stay */
+@media (max-width: 1000px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+/* 480: one column, the narrow window beside EVE */
+@media (max-width: 640px) {
+  .app {
+    padding: 10px;
+    gap: 12px;
+  }
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .bar-right {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  .kinds button {
+    padding: 0 7px;
+    gap: 3px;
+  }
+  /* The map comes first in one column. */
+  .col-side {
+    display: contents;
+  }
+  .map-panel {
+    order: -1;
+  }
+  .col-side > :not(.map-panel) {
+    order: 1;
+  }
+  /* The mission page: the map comes after the summary of the mission. */
+  .mission-body .col-main {
+    display: contents;
+  }
+  .mission-body .col-side > :not(.map-panel) {
+    order: -2;
+  }
+  .mission-body .map-panel {
+    order: 0;
+  }
+  .mission-body .steps,
+  .mission-body .cargo {
+    order: 1;
+  }
+  .mission-body .mission-nav,
+  .mission-body .summary-card {
+    order: -1;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .brand {
+    gap: 12px;
+  }
+  .brand .name {
+    letter-spacing: 0.1em;
+  }
+  .bar-row {
+    gap: 10px 12px;
+  }
+  .panel {
+    padding: 14px;
+  }
+}
+
+/* map */
+.map-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #141517;
+}
+.map text {
+  font-family: var(--sans);
+}
+.map .hit {
+  cursor: pointer;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--edge);
+  font-size: 13px;
+  color: var(--muted);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.col-side.sticky {
+  position: sticky;
+  top: 16px;
+}
+
+/* a count that shows its part on the map */
+button.count {
+  min-height: 0;
+  padding: 3px 8px;
+  margin: -4px -9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--link);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+button.count:hover {
+  border-color: var(--line);
+}
+button.count.on {
+  border-color: var(--link);
+  background: var(--select);
+}
+.route.focus-jumps .r-top,
+.route.focus-jumps .r-dash,
+.route.focus-jumps .r-bot,
+.route.focus-excursions .r-line,
+.route.focus-excursions .r-node,
+.route.focus-excursions .r-top,
+.route.focus-tasks .r-line,
+.route.focus-tasks .r-node,
+.route.focus-tasks .r-dash {
+  opacity: 0.28;
+}
+.route.focus-excursions .route-seg,
+.route.focus-tasks .route-seg {
+  opacity: 0.28;
+}
+
+/* a step and its place on the map */
+.step.hot > .step-body {
+  background: var(--select);
+  border-radius: 6px;
+}
+.step-body {
+  padding: 4px 8px;
+  margin: -4px -8px;
+}
+
+.settings-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+button.link.danger {
+  color: var(--bad);
+}
+
+/* claim */
+button.wide {
+  width: 100%;
+  min-height: 46px;
+  font-size: 15px;
+}
+.claim-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.claim-result ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.claim-result li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.claim-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ok-text {
+  color: var(--ok);
+}
+.bad-text {
+  color: var(--bad);
+}
+
+/* fly */
+.fly-head .fly-row,
+.fly-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fly-done {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fly-done li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.fly-done li.nested {
+  margin-left: 26px;
+}
+.fly-current {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+.fly-now {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--link);
+  border-radius: 6px;
+  background: var(--select);
+}
+.fly-now .panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.fly-place {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fly-place h2 {
+  margin: 0;
+  font: 700 26px/1.1 var(--wide);
+}
+.fly-dock,
+.fly-amount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fly-amount .strong {
+  font-size: 17px;
+}
+button.copy {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0;
+}
+button.copy.on {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.fly-next {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fly-next .step.nested {
+  padding-left: 26px;
+}
+.fly-result {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fly-result li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.name-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.end-flight {
+  align-self: flex-start;
+}
+.fly-map {
+  position: relative;
+}
+.map-modes {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  display: inline-flex;
+  border: 1px solid var(--link);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.map-modes button {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--panel);
+  color: var(--link);
+  font: 600 12px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+.map-modes button.on {
+  background: var(--select);
+  color: var(--text);
+}
+/* Narrow, beside EVE: the step first, the map after it. */
+@media (max-width: 640px) {
+  .body.fly .fly-map {
+    order: 2;
+  }
+}
+.end-flight {
+  margin: 0 4px 12px;
+}
+
+/* cynos */
+.cyno-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 3px;
+}
+.cyno-path {
+  flex-basis: 100%;
+  padding-left: 19px;
+}
+.fly-title {
+  margin: 0;
+  font: 700 22px/1.1 var(--wide);
+}
+.count.warn b {
+  color: var(--urgent);
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--link);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.seg button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--select);
+  color: var(--text);
+  font-weight: 700;
+}
+.char-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.char-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.char-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* the route bar in Fly: progress and the card of a place */
+.route-wrap {
+  position: relative;
+}
+.route-seg.passed {
+  opacity: 0.35;
+}
+.route-place {
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.route-place:focus-visible,
+.route-place.on {
+  outline: 1px solid var(--link);
+  outline-offset: 1px;
+}
+.route-card {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+.route-card .card-row {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+}

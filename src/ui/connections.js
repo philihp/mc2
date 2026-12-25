@@ -1,0 +1,69 @@
+// The marks in the header: one for each connection, with the age of its data
+// or its fault. Pure, so that the rules have tests.
+import { age } from './format.js'
+
+// RC2 data older than this gets a yellow mark.
+export const OLD_RC2_MS = 30 * 60000
+
+// conn.status: loading | ok | no-extension | login | error.
+// lastAnswer: the extension answered at least one time since the page opened.
+export const connectionMarks = ({ conn, data, clock, demo, lastAnswer }) => {
+  if (demo)
+    return [
+      { key: 'extension', tone: 'off', text: 'extension' },
+      { key: 'rc2', tone: 'off', text: 'demo data' },
+    ]
+  const extension =
+    conn.status === 'no-extension'
+      ? { key: 'extension', tone: 'bad', text: 'no extension' }
+      : conn.status === 'loading' && !lastAnswer
+        ? { key: 'extension', tone: 'off', text: 'extension' }
+        : { key: 'extension', tone: 'ok', text: 'extension' }
+  const stored = data?.fetchedAt
+    ? {
+        tone: clock - data.fetchedAt > OLD_RC2_MS ? 'old' : 'ok',
+        text: `RC2 ${age(clock - data.fetchedAt)} ago`,
+      }
+    : null
+  const rc2 =
+    conn.status === 'login'
+      ? { tone: 'bad', text: 'RC2 401' }
+      : conn.status === 'error'
+        ? { tone: 'bad', text: `RC2 ${conn.code > 0 ? conn.code : 'error'}` }
+        : conn.status === 'no-extension'
+          ? { tone: 'off', text: stored ? stored.text : 'RC2' }
+          : (stored ?? { tone: 'off', text: 'RC2' })
+  return [extension, { key: 'rc2', ...rc2 }]
+}
+
+// Edencom Link pulls the character data from EVE each 6 hours.
+export const OLD_EDENCOM_MS = 6 * 3600000
+
+// The mark of the character data: ESI (the EVE logins) or Edencom Link. No
+// mark when the pilot uses no source. charConn.status: idle | loading | ok |
+// login | error. For Edencom Link, the age is of the oldest position.
+export const characterMark = ({ source, charConn, characters, clock, demo }) => {
+  if (demo) return { key: 'chars', tone: 'off', text: 'demo cynos' }
+  if (!source || source === 'none') return null
+  const label = source === 'edencom' ? 'Edencom' : 'ESI'
+  if (charConn?.status === 'login') return { key: 'chars', tone: 'bad', text: `${label} 401` }
+  if (charConn?.status === 'error')
+    return {
+      key: 'chars',
+      tone: 'bad',
+      text: `${label} ${charConn.code > 0 ? charConn.code : 'error'}`,
+    }
+  const at =
+    characters?.source === source
+      ? source === 'edencom'
+        ? (characters.pulledAt ?? characters.fetchedAt)
+        : characters.fetchedAt
+      : null
+  if (!at) return { key: 'chars', tone: 'off', text: label }
+  const limit = source === 'edencom' ? OLD_EDENCOM_MS : OLD_RC2_MS
+  return {
+    key: 'chars',
+    tone: clock - at > limit ? 'old' : characters.errors?.length ? 'old' : 'ok',
+    text: `${label} ${age(clock - at)} ago`,
+  }
+}

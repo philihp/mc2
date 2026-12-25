@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-extension/
+.env
+.env.*
+!.env.example
+# Never commit RC2 data. Keep any local capture here, outside git.
+rc2-data/
+*.rc2.json
