@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
-import { defineConfig } from 'vite'
+import { build, defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { serviceWorkerSource } from './src/sw/source.js'
 
 // A strict Content Security Policy for the built site. No third-party scripts,
 // fonts or analytics, and no network connections at all: the site talks to RC2
@@ -33,8 +32,8 @@ const csp = () => ({
 })
 
 // After the build: list every file of dist/, hash them for the version, and
-// write dist/sw.js. The files are sorted, so the same build makes the same
-// worker.
+// bundle src/sw/entry.js with Ramda into dist/sw.js. The files are sorted, so
+// the same build makes the same worker.
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
@@ -49,7 +48,7 @@ const serviceWorker = () => {
     configResolved: (config) => {
       outDir = config.build.outDir
     },
-    closeBundle: () => {
+    closeBundle: async () => {
       const files = walk(outDir)
         .map((path) => relative(outDir, path).split(sep).join('/'))
         .filter((f) => f !== 'sw.js')
@@ -57,7 +56,19 @@ const serviceWorker = () => {
       const hash = createHash('sha256')
       files.forEach((f) => hash.update(f).update(readFileSync(join(outDir, f))))
       const version = hash.digest('hex').slice(0, 12)
-      writeFileSync(join(outDir, 'sw.js'), serviceWorkerSource(files, version))
+      const [bundle] = [].concat(
+        await build({
+          configFile: false,
+          logLevel: 'warn',
+          define: { __VERSION__: JSON.stringify(version), __FILES__: JSON.stringify(files) },
+          build: {
+            write: false,
+            minify: true,
+            lib: { entry: 'src/sw/entry.js', formats: ['iife'], name: 'missionControlWorker' },
+          },
+        }),
+      )
+      writeFileSync(join(outDir, 'sw.js'), bundle.output[0].code)
     },
   }
 }
