@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Mission Control: home, a jump arc and a stop, as on the route bar. -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#17181a"/>
+  <path d="M34 88 Q64 22 94 52" fill="none" stroke="#8f8ff5" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="34" cy="88" r="17" fill="#17181a" stroke="#f4f4f5" stroke-width="7"/>
+  <circle cx="34" cy="88" r="6.5" fill="#f4f4f5"/>
+  <rect x="82" y="40" width="24" height="24" rx="3" fill="#8f8ff5" stroke="#17181a" stroke-width="4"/>
+</svg>

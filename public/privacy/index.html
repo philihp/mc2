@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Privacy · Mission Control</title>
+    <link rel="stylesheet" href="/privacy/privacy.css" />
+  </head>
+  <body>
+    <main>
+      <p class="kicker"><a href="/">Mission Control</a></p>
+      <h1>Privacy</h1>
+      <p>
+        Mission Control is a website (mc2.edencom.link) and a Chrome extension. They plan fuel
+        missions for GSOL citadels. This page tells you which data they use and where it goes.
+      </p>
+
+      <h2>Summary</h2>
+      <ul>
+        <li>Mission Control has no server, no account and no analytics.</li>
+        <li>All data stays in your browser, on your computer.</li>
+        <li>Nothing is sold or given to other persons.</li>
+      </ul>
+
+      <h2>RC2</h2>
+      <p>
+        The extension reads the citadel fuel tasks from rc2.goonfleet.com with your own RC2 login.
+        It claims a task on RC2 only after you confirm it in a window of the extension. The
+        extension never reads, keeps or sends your RC2 password or cookies; Chrome sends the cookie
+        to RC2 itself. The website keeps the last RC2 data in localStorage in your browser, so that
+        it opens with data. The RC2 data goes to no other place.
+      </p>
+
+      <h2>Cyno characters (optional)</h2>
+      <p>
+        If you add characters, the extension reads their location, ship, clones and skills, from one
+        of these sources that you select:
+      </p>
+      <ul>
+        <li>
+          <strong>EVE login.</strong> You log in on login.eveonline.com. The extension keeps the EVE
+          tokens in the storage of the extension and reads esi.evetech.net.
+        </li>
+        <li>
+          <strong>Edencom Link.</strong> You connect your edencom.link account. The extension keeps
+          that token in the storage of the extension and reads your own character data from
+          edencom.link.
+        </li>
+      </ul>
+      <p>
+        The website gets only the character data, never a token. It keeps the data in localStorage.
+        No RC2 data goes to EVE or to Edencom Link.
+      </p>
+
+      <h2>Remove your data</h2>
+      <p>
+        In Settings, click "remove the stored data" to remove the data of the website. Remove the
+        extension to remove its tokens. You can also remove a character or disconnect Edencom Link
+        in Settings.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions: open an issue at
+        <a href="https://github.com/philihp/mc2/issues">github.com/philihp/mc2</a>.
+      </p>
+    </main>
+  </body>
+</html>

@@ -5,7 +5,7 @@
 // (a hash of the files). A new version fills a new cache, then removes the old
 // ones, so a new build of the site replaces the kept files. It answers only
 // GET requests to the site itself, from the cache first; a page request for
-// / or /welcome/ gets that page's index.html, whatever its query (?demo). It
+// / or /welcome/ (or another folder, such as /privacy/) gets its index.html, whatever its query (?demo). It
 // never touches a request to another origin, so the extension, RC2, ESI and
 // Edencom Link are not in it. It keeps no data: the data is in localStorage.
 
@@ -36,7 +36,9 @@ const pageOf = (url) =>
     ? '/index.html'
     : url.pathname === '/welcome' || url.pathname.startsWith('/welcome/')
       ? '/welcome/index.html'
-      : null
+      : url.pathname.endsWith('/')
+        ? url.pathname + 'index.html'
+        : null
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
