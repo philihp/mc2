@@ -29,8 +29,10 @@ pnpm dev
 ```
 
 1. Open `chrome://extensions`, set Developer mode to on, click "Load unpacked" and select
-   `dist-extension/`. The extension ID is `ncijhmjnndkpjfchakobbhklpbnjogbp` (the `key` in the
-   manifest keeps it the same on each computer).
+   `dist-extension/`. The development extension ID is `ncijhmjnndkpjfchakobbhklpbnjogbp` (the `key`
+   in the manifest keeps it the same on each computer). On localhost the site uses this ID. The
+   Chrome Web Store version has the ID `cklaifblfiabbfkmnpkpmoalaeilpbpo`, which mc2.edencom.link
+   uses.
 2. Log in to RC2 in the same Chrome profile.
 3. Open the address that `pnpm dev` shows.
 

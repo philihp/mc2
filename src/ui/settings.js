@@ -13,8 +13,17 @@ const CHARACTERS = `${PREFIX}characters`
 // Keys of the first builds. They are read one time and then removed.
 const OLD = { [SETTINGS]: `${PREFIX}settings.v2`, [RC2]: `${PREFIX}rc2.v1` }
 
+// The Chrome Web Store gives the published extension its ID. The development
+// build (pnpm build:extension -- --dev) keeps a fixed key, so it has its own
+// ID, and the site uses it on localhost.
+export const STORE_EXTENSION_ID = 'cklaifblfiabbfkmnpkpmoalaeilpbpo'
+export const DEV_EXTENSION_ID = 'ncijhmjnndkpjfchakobbhklpbnjogbp'
+const KNOWN_IDS = [STORE_EXTENSION_ID, DEV_EXTENSION_ID]
+
+const onLocalhost = () => globalThis.location?.hostname === 'localhost'
+
 export const DEFAULT_EXTENSION_ID =
-  import.meta.env.VITE_EXTENSION_ID ?? 'ncijhmjnndkpjfchakobbhklpbnjogbp'
+  import.meta.env?.VITE_EXTENSION_ID ?? (onLocalhost() ? DEV_EXTENSION_ID : STORE_EXTENSION_ID)
 
 const read = (key) => {
   try {
@@ -65,6 +74,9 @@ export const loadSettings = () => {
   const saved = read(SETTINGS) ?? {}
   const base = defaults()
   const { missionSize: _old, ...rest } = saved
+  // A saved ID that is one of the two known IDs follows the default, so the
+  // site changes to the store ID without the pilot changing a setting.
+  if (KNOWN_IDS.includes(rest.extensionId)) delete rest.extensionId
   return { ...base, ...rest, kind: kindOf(saved), holds: { ...base.holds, ...saved.holds } }
 }
 
