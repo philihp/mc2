@@ -253,14 +253,6 @@ const Welcome = () => {
           </div>
           <div className="w-card">
             <span className="w-card-n">2</span>
-            <span className="w-card-title">Add your characters</span>
-            <span className="w-card-text">
-              Add your jump freighter pilot and your cyno characters on edencom.link. Then, in
-              Settings, select Edencom Link and connect it.
-            </span>
-          </div>
-          <div className="w-card">
-            <span className="w-card-n">3</span>
             <span className="w-card-title">Plan a mission</span>
             <span className="w-card-text">
               Select a mission, claim its tasks, and fly the steps.
@@ -269,6 +261,11 @@ const Welcome = () => {
             <a className="w-button" href="/">
               Open Mission Control
             </a>
+          </div>
+          <div className="w-card">
+            <span className="w-card-n">3</span>
+            <span className="w-card-title">Profit</span>
+            <span className="w-card-text">The citadels have fuel. Complete the tasks in RC2.</span>
           </div>
         </div>
       </section>
