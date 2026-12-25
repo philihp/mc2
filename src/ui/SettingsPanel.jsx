@@ -64,7 +64,6 @@ const Volume = ({ id, label, value, onChange }) => (
 
 const SOURCES = [
   ['none', 'none'],
-  ['esi', 'EVE login'],
   ['edencom', 'Edencom Link'],
 ]
 
@@ -97,11 +96,7 @@ function CharacterData({ s, set, characters, charConn, names, on }) {
       {s.characterSource !== 'none' && (
         <>
           {charConn?.status === 'login' && (
-            <p className="warn small">
-              {s.characterSource === 'edencom'
-                ? 'Edencom Link refused the token. Connect again.'
-                : 'The EVE login has ended. Add the character again.'}
-            </p>
+            <p className="warn small">Edencom Link refused the token. Connect again.</p>
           )}
           {charConn?.status === 'error' && <p className="warn small">{charConn.error}</p>}
           {characters?.errors?.map((e) => (
@@ -129,21 +124,12 @@ function CharacterData({ s, set, characters, charConn, names, on }) {
                     </span>
                   </span>
                 </label>
-                {s.characterSource === 'esi' && (
-                  <button type="button" className="link small" onClick={() => on.removeEve(c.id)}>
-                    remove
-                  </button>
-                )}
               </li>
             ))}
           </ul>
           {list.length > 0 && <p className="muted small">On: the character lights cynos.</p>}
           <div className="settings-row">
-            {s.characterSource === 'esi' ? (
-              <button type="button" className="outline" onClick={on.addEve}>
-                Add a character
-              </button>
-            ) : list.length === 0 ? (
+            {list.length === 0 ? (
               <button type="button" className="outline" onClick={on.connectEdencom}>
                 Connect Edencom Link
               </button>
@@ -156,11 +142,9 @@ function CharacterData({ s, set, characters, charConn, names, on }) {
               read again
             </button>
           </div>
-          {s.characterSource === 'edencom' && (
-            <p className="muted small">
-              Edencom Link reads EVE each 6 hours. The positions can be that old.
-            </p>
-          )}
+          <p className="muted small">
+            Edencom Link reads EVE each 6 hours. The positions can be that old.
+          </p>
         </>
       )}
     </fieldset>

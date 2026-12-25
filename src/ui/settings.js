@@ -59,8 +59,8 @@ export const defaults = () => ({
   upwellHauler: DEFAULT_SETTINGS.upwellHauler,
   // The pilot's names in RC2. Fly shows the tasks that these names hold.
   rc2Names: [],
-  // Where the cyno characters come from: 'esi' (EVE logins in the extension),
-  // 'edencom' (the pilot's Edencom Link account), or 'none'.
+  // Where the cyno characters come from: 'edencom' (the pilot's Edencom Link
+  // account) or 'none'.
   characterSource: 'none',
   // The ids of the characters that do not light cynos.
   cynoOff: [],
@@ -74,6 +74,8 @@ export const loadSettings = () => {
   const saved = read(SETTINGS) ?? {}
   const base = defaults()
   const { missionSize: _old, ...rest } = saved
+  // The first builds could read characters with EVE logins in the extension.
+  if (rest.characterSource === 'esi') rest.characterSource = 'none'
   // A saved ID that is one of the two known IDs follows the default, so the
   // site changes to the store ID without the pilot changing a setting.
   if (KNOWN_IDS.includes(rest.extensionId)) delete rest.extensionId

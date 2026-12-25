@@ -3,7 +3,6 @@
 // --dev also permits http://localhost/* for development builds.
 // --store makes the package for the Chrome Web Store: no localhost, no "key"
 // (the store gives the extension its own ID), and dist-extension.zip.
-// MC_EVE_CLIENT_ID sets the client ID of the EVE developer application.
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -20,11 +19,6 @@ mkdirSync(out, { recursive: true })
 readdirSync(src)
   .filter((file) => file !== 'manifest.json')
   .forEach((file) => cpSync(new URL(file, src), new URL(file, out), { recursive: true }))
-if (process.env.MC_EVE_CLIENT_ID)
-  writeFileSync(
-    new URL('config.js', out),
-    `export const EVE_CLIENT_ID = ${JSON.stringify(process.env.MC_EVE_CLIENT_ID)}\n`,
-  )
 
 const manifest = JSON.parse(readFileSync(new URL('manifest.json', src)))
 manifest.externally_connectable.matches = [`${origin}/*`, ...(dev ? ['http://localhost/*'] : [])]

@@ -15,19 +15,9 @@
     "service_worker": "worker.js",
     "type": "module"
   },
-  "host_permissions": [
-    "https://rc2.goonfleet.com/*",
-    "https://login.eveonline.com/*",
-    "https://esi.evetech.net/*",
-    "https://edencom.link/*"
-  ],
+  "host_permissions": ["https://rc2.goonfleet.com/*", "https://edencom.link/*"],
   "externally_connectable": {
-    "matches": [
-      "https://mc2.edencom.link/*"
-    ]
+    "matches": ["https://mc2.edencom.link/*"]
   },
-  "permissions": [
-    "identity",
-    "storage"
-  ]
+  "permissions": ["identity", "storage"]
 }

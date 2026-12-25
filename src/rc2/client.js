@@ -44,13 +44,9 @@ export const loadRc2 = async (extensionId) => {
 // the pilot confirms there. Answer: { ok: true, data: [{ id, ok, status }] }.
 export const claimTasks = (extensionId, ids) => call(extensionId, 'claimTasks', { ids })
 
-// The cyno characters. The extension keeps the tokens and returns only data.
-// source: 'esi' (the EVE logins in the extension) or 'edencom' (Edencom Link).
-export const loadCharacterData = (extensionId, source) =>
-  call(extensionId, source === 'edencom' ? 'edencomCharacters' : 'esiCharacters')
+// The cyno characters, from the pilot's Edencom Link account. The extension
+// keeps the token and returns only data.
+export const loadCharacterData = (extensionId) => call(extensionId, 'edencomCharacters')
 
-export const addEveCharacter = (extensionId) => call(extensionId, 'esiLogin')
-export const removeEveCharacter = (extensionId, characterId) =>
-  call(extensionId, 'esiRemove', { characterId })
 export const connectEdencom = (extensionId) => call(extensionId, 'edencomConnect')
 export const disconnectEdencom = (extensionId) => call(extensionId, 'edencomDisconnect')

@@ -231,93 +231,19 @@ test('Edencom Link characters send the token as a Bearer header', async () => {
   assert.equal(none.status, 401)
 })
 
-test('an EVE login without a client ID is refused before any window', async () => {
-  let opened = false
-  const answer = await handle({ op: 'esiLogin' }, site, {
-    allowed,
-    storage: memory(),
-    redirect,
-    authFlow: async () => ((opened = true), ''),
-    eveClientId: '',
-  })
-  assert.equal(answer.status, 501)
-  assert.equal(opened, false)
-})
-
-test('an EVE login with PKCE stores the character, and the page gets only id and name', async () => {
-  const storage = memory()
-  const payload = btoa(JSON.stringify({ sub: 'CHARACTER:EVE:91', name: 'Invented Alt' }))
-  const authFlow = async (url) => {
-    const u = new URL(url)
-    assert.equal(u.searchParams.get('code_challenge_method'), 'S256')
-    assert.ok(u.searchParams.get('code_challenge').length > 20)
-    return `${redirect('eve')}?code=abc&state=${u.searchParams.get('state')}`
+test('the EVE login operations are gone: the extension never talks to EVE', async () => {
+  let fetched = false
+  const fetch = async () => {
+    fetched = true
+    return { ok: true, json: async () => ({}) }
   }
-  const fetch = async (url, init) => {
-    assert.equal(url, 'https://login.eveonline.com/v2/oauth/token')
-    const body = new URLSearchParams(init.body)
-    assert.equal(body.get('grant_type'), 'authorization_code')
-    assert.ok(body.get('code_verifier'))
-    assert.equal(body.get('client_secret'), null)
-    return jsonRes(200, { access_token: `h.${payload}.s`, refresh_token: 'r1', expires_in: 1199 })
+  for (const op of ['esiLogin', 'esiCharacters', 'esiRemove']) {
+    const answer = await handle({ op, characterId: 91 }, site, {
+      allowed,
+      storage: memory(),
+      fetch,
+    })
+    assert.equal(answer.ok, false, op)
   }
-  const answer = await handle({ op: 'esiLogin' }, site, {
-    allowed,
-    storage,
-    redirect,
-    authFlow,
-    fetch,
-    eveClientId: 'client-1',
-    now: () => 0,
-  })
-  assert.deepEqual(answer, { ok: true, data: { id: 91, name: 'Invented Alt' } })
-  assert.equal(storage.data.eve[91].refresh, 'r1')
-})
-
-test('ESI characters refresh an old token, read four endpoints and the clone places', async () => {
-  const storage = memory({
-    eve: { 91: { id: 91, name: 'Invented Alt', access: 'old', refresh: 'r1', expires: 0 } },
-  })
-  const seen = []
-  const fetch = async (url, init) => {
-    seen.push(url.replace('https://esi.evetech.net/latest', ''))
-    if (url.includes('/oauth/token'))
-      return jsonRes(200, { access_token: 'new', refresh_token: 'r2', expires_in: 1199 })
-    if (url.endsWith('/location/')) return jsonRes(200, { solar_system_id: 5 })
-    if (url.endsWith('/ship/')) return jsonRes(200, { ship_type_id: 32880 })
-    if (url.endsWith('/clones/'))
-      return jsonRes(200, {
-        home_location: { location_id: 60000001, location_type: 'station' },
-        jump_clones: [{ location_id: 1000000000001, location_type: 'structure' }],
-      })
-    if (url.endsWith('/skills/')) return jsonRes(200, { skills: [] })
-    if (url.includes('/universe/stations/')) return jsonRes(200, { system_id: 7 })
-    if (url.includes('/universe/structures/')) {
-      assert.equal(init.headers.authorization, 'Bearer new')
-      return jsonRes(200, { solar_system_id: 9 })
-    }
-    return jsonRes(404, {})
-  }
-  const answer = await handle({ op: 'esiCharacters' }, site, {
-    allowed,
-    storage,
-    fetch,
-    eveClientId: 'client-1',
-    now: () => 1000,
-  })
-  assert.equal(answer.ok, true)
-  const [c] = answer.data
-  assert.deepEqual(c.places, { 60000001: 7, 1000000000001: 9 })
-  assert.equal(c.location.solar_system_id, 5)
-  assert.equal(storage.data.eve[91].refresh, 'r2')
-  assert.equal(JSON.stringify(answer).includes('r2'), false)
-  assert.equal(JSON.stringify(answer).includes('new'), false)
-})
-
-test('esiRemove checks the character id', async () => {
-  const storage = memory({ eve: { 91: { id: 91 }, 92: { id: 92 } } })
-  const bad = await handle({ op: 'esiRemove', characterId: '91' }, site, { allowed, storage })
-  assert.equal(bad.status, 400)
-  await handle({ op: 'esiRemove', characterId: 91 }, site, { allowed, storage })
-  assert.deepEqual(Object.keys(storage.data.eve), ['92'])
+  assert.equal(fetched, false)
 })

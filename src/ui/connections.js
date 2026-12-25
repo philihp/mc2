@@ -39,13 +39,13 @@ export const connectionMarks = ({ conn, data, clock, demo, lastAnswer }) => {
 // Edencom Link pulls the character data from EVE each 6 hours.
 export const OLD_EDENCOM_MS = 6 * 3600000
 
-// The mark of the character data: ESI (the EVE logins) or Edencom Link. No
-// mark when the pilot uses no source. charConn.status: idle | loading | ok |
+// The mark of the character data from Edencom Link. No mark when the pilot
+// uses no source. charConn.status: idle | loading | ok |
 // login | error. For Edencom Link, the age is of the oldest position.
 export const characterMark = ({ source, charConn, characters, clock, demo }) => {
   if (demo) return { key: 'chars', tone: 'off', text: 'demo cynos' }
   if (!source || source === 'none') return null
-  const label = source === 'edencom' ? 'Edencom' : 'ESI'
+  const label = 'Edencom'
   if (charConn?.status === 'login') return { key: 'chars', tone: 'bad', text: `${label} 401` }
   if (charConn?.status === 'error')
     return {
@@ -53,17 +53,11 @@ export const characterMark = ({ source, charConn, characters, clock, demo }) => 
       tone: 'bad',
       text: `${label} ${charConn.code > 0 ? charConn.code : 'error'}`,
     }
-  const at =
-    characters?.source === source
-      ? source === 'edencom'
-        ? (characters.pulledAt ?? characters.fetchedAt)
-        : characters.fetchedAt
-      : null
+  const at = characters?.source === source ? (characters.pulledAt ?? characters.fetchedAt) : null
   if (!at) return { key: 'chars', tone: 'off', text: label }
-  const limit = source === 'edencom' ? OLD_EDENCOM_MS : OLD_RC2_MS
   return {
     key: 'chars',
-    tone: clock - at > limit ? 'old' : characters.errors?.length ? 'old' : 'ok',
+    tone: clock - at > OLD_EDENCOM_MS ? 'old' : 'ok',
     text: `${label} ${age(clock - at)} ago`,
   }
 }

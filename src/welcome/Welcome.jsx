@@ -84,15 +84,15 @@ const Diagram = ({ v }) => (
     <div className="w-pair">
       <Source state={v.rc2} name="RC2" host="rc2.goonfleet.com" what="fuel tasks" />
       <Source
-        state={v.esi}
-        name="ESI"
-        host="esi.evetech.net or edencom.link"
+        state={v.edencom}
+        name="Edencom Link"
+        host="edencom.link"
         what="characters, clones, skills"
       />
     </div>
     <div className="w-pair" aria-hidden="true">
       <Wire state={v.rc2} label="direct" size="l" />
-      <Wire state={v.esi} label="direct" size="l" />
+      <Wire state={v.edencom} label="direct" size="l" />
     </div>
 
     <div className="w-browser">
@@ -102,9 +102,9 @@ const Diagram = ({ v }) => (
           <Mark state={v.extension} />
           <span className="w-node-name">Extension</span>
         </span>
-        <span className="w-what">the only connection to RC2 and ESI</span>
+        <span className="w-what">the only connection to RC2 and Edencom Link</span>
         <span className="grow" />
-        <span className="w-host">ESI tokens stay here</span>
+        <span className="w-host">the Edencom Link token stays here</span>
       </div>
       <Wire state={v.message} size="s" />
       <div className="w-node w-page" data-state={v.page}>
@@ -210,8 +210,8 @@ const Welcome = () => {
       <section className="w-hero">
         <h1>Fuel missions, planned in your browser.</h1>
         <p>
-          Mission Control reads the GSOL fuel tasks from RC2 and your characters from ESI. Your
-          browser does all the work. There is no server between you and your data.
+          Mission Control reads the GSOL fuel tasks from RC2 and your characters from Edencom Link.
+          Your browser does all the work. There is no server between you and your data.
         </p>
         <div className="w-actions">
           <a className="w-button solid" href="#start">
@@ -244,7 +244,7 @@ const Welcome = () => {
             <span className="w-card-n">1</span>
             <span className="w-card-title">Add the extension</span>
             <span className="w-card-text">
-              Chrome only. The extension makes the connections to RC2 and ESI.
+              Chrome only. The extension makes the connections to RC2 and Edencom Link.
             </span>
             <span className="grow" />
             <a className="w-button solid" href={EXTENSION_URL}>
@@ -255,8 +255,8 @@ const Welcome = () => {
             <span className="w-card-n">2</span>
             <span className="w-card-title">Add your characters</span>
             <span className="w-card-text">
-              Log in with EVE in the extension window. Add your jump freighter pilot and your cyno
-              characters.
+              Add your jump freighter pilot and your cyno characters on edencom.link. Then, in
+              Settings, select Edencom Link and connect it.
             </span>
           </div>
           <div className="w-card">

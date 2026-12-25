@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { edencomCharacters, fromEsi } from '../src/cyno/characters.js'
+import { edencomCharacters } from '../src/cyno/characters.js'
 import { solveCynos } from '../src/cyno/solve.js'
 import { lineMap } from './fixtures/synthetic.js'
 
@@ -44,25 +44,6 @@ test('an Edencom Link answer becomes characters', () => {
     nextCloneJumpAt: '2030-01-01T00:00:00Z',
     pulledAt: 'x',
   })
-})
-
-test('ESI answers become a character, with the clone jump time from the skill', () => {
-  const c = fromEsi({
-    id: 92,
-    name: 'Invented Esi',
-    location: { solar_system_id: 4 },
-    clones: {
-      home_location: { location_id: 600 },
-      jump_clones: [{ location_id: 601 }],
-      last_clone_jump_date: '2030-01-01T00:00:00Z',
-    },
-    skills: { skills: [{ skill_id: 33399, active_skill_level: 4 }] },
-    places: { 600: 8, 601: 12 },
-  })
-  assert.equal(c.systemId, 4)
-  assert.equal(c.homeSystemId, 8)
-  assert.deepEqual(c.cloneSystemIds, [12])
-  assert.equal(c.nextCloneJumpAt, '2030-01-01T20:00:00.000Z')
 })
 
 test('each jump gets the character with the fewest gates, and it moves on', () => {
