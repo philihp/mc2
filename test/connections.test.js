@@ -46,14 +46,10 @@ test('while the first read runs, the stored data shows with its age', () => {
   ])
 })
 
-test('the character mark: ESI or Edencom with its age, yellow when old', async () => {
+test('the character mark: Edencom with its age, yellow when old', async () => {
   const { characterMark } = await import('../src/ui/connections.js')
   const at = (ms) => clock - ms
   assert.equal(characterMark({ source: 'none', clock }), null)
-  assert.deepEqual(
-    characterMark({ source: 'esi', clock, characters: { source: 'esi', fetchedAt: at(60000) } }),
-    { key: 'chars', tone: 'ok', text: 'ESI 1 min ago' },
-  )
   const edencom = (pulledAgo) => ({
     source: 'edencom',
     fetchedAt: at(1000),
@@ -72,6 +68,6 @@ test('the character mark: ESI or Edencom with its age, yellow when old', async (
     characterMark({ source: 'edencom', clock, charConn: { status: 'login' } }).text,
     'Edencom 401',
   )
-  // Data of the other source does not count.
-  assert.equal(characterMark({ source: 'esi', clock, characters: edencom(1000) }).tone, 'off')
+  // Before the first read there is no age.
+  assert.equal(characterMark({ source: 'edencom', clock }).tone, 'off')
 })

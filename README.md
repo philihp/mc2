@@ -68,21 +68,14 @@ freighter; the table shows the default.
 
 ## Cyno characters
 
-Mission Control can find a cyno character for each jump. Select the source of
-the character data in Settings, under "Character data":
-
-- **EVE login.** "Add a character" opens the EVE login in a window of the
-  extension (PKCE, no client secret). The extension keeps the tokens in its own
-  storage and reads location, ship, clones and skills from ESI. The site gets
-  only the data. This needs an EVE developer application: set its client ID
-  with `MC_EVE_CLIENT_ID=... pnpm build:extension`. The callback of the
-  application is `https://<extension id>.chromiumapp.org/eve`, and the scopes
-  are in `extension/characters.js`.
-- **Edencom Link.** "Connect Edencom Link" opens
-  `https://edencom.link/account/connect/mission-control` in a window of the
-  extension. The extension keeps the token and reads
-  `/api/character/status`. That data can be up to 6 hours old. No RC2 data goes
-  to Edencom Link.
+Mission Control can find a cyno character for each jump. The character data
+comes from the pilot's Edencom Link account only; the extension never connects
+to EVE itself. In Settings, under "Character data", select Edencom Link and
+click "Connect Edencom Link". That opens
+`https://edencom.link/account/connect/mission-control` in a window of the
+extension. The extension keeps the token and reads `/api/character/status`.
+The site gets only the data, which can be up to 6 hours old. No RC2 data goes to
+Edencom Link.
 
 For each jump, the planner selects the character that can be in the
 destination with the fewest gates: it is there now, it takes the gates, it does

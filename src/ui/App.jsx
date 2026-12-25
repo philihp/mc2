@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { KINDS } from '../config.js'
-import { edencomCharacters, esiCharacters } from '../cyno/characters.js'
+import { edencomCharacters } from '../cyno/characters.js'
 import {
   NO_EXTENSION,
-  addEveCharacter,
   claimTasks,
   connectEdencom,
   disconnectEdencom,
   loadCharacterData,
   loadRc2,
-  removeEveCharacter,
 } from '../rc2/client.js'
 import { assignedTasks, heldBy } from '../rc2/held.js'
 import { dockSystems, openTasks } from '../rc2/tasks.js'
@@ -131,21 +129,15 @@ export default function App() {
   const refreshCharacters = useCallback(async () => {
     if (DEMO || !source || source === 'none') return
     setCharConn({ status: 'loading' })
-    const answer = await loadCharacterData(settings.extensionId, source)
+    const answer = await loadCharacterData(settings.extensionId)
     if (!answer.ok) {
       const status =
         answer.status === NO_EXTENSION ? 'idle' : answer.status === 401 ? 'login' : 'error'
       return setCharConn({ status, code: answer.status, error: answer.error })
     }
     const now = Date.now()
-    const list =
-      source === 'edencom'
-        ? edencomCharacters(answer.data)
-        : esiCharacters(answer.data.filter((c) => !c.error))
-    const errors =
-      source === 'edencom'
-        ? []
-        : answer.data.filter((c) => c.error).map((c) => ({ name: c.name, error: c.error }))
+    const list = edencomCharacters(answer.data)
+    const errors = []
     const pulls = list.map((c) => Date.parse(c.pulledAt)).filter(Number.isFinite)
     const next = {
       source,
@@ -436,16 +428,6 @@ export default function App() {
           names={current?.names}
           onCharacters={{
             refresh: refreshCharacters,
-            addEve: async () => {
-              const a = await addEveCharacter(settings.extensionId)
-              if (!a.ok && a.status !== 499)
-                setCharConn({ status: 'error', code: a.status, error: a.error })
-              refreshCharacters()
-            },
-            removeEve: async (id) => {
-              await removeEveCharacter(settings.extensionId, id)
-              refreshCharacters()
-            },
             connectEdencom: async () => {
               const a = await connectEdencom(settings.extensionId)
               if (!a.ok && a.status !== 499)

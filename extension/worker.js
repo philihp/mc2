@@ -1,12 +1,11 @@
 // Service worker. Answers messages from the Mission Control site only.
 // It never logs RC2 data and never reads or stores cookies or passwords.
-import { EVE_CLIENT_ID } from './config.js'
 import { handle } from './handler.js'
 
 const allowed = chrome.runtime.getManifest().externally_connectable?.matches ?? []
 const CONFIRM_PAGE = chrome.runtime.getURL('confirm.html')
 
-// The tokens of the EVE logins and of Edencom Link. Only this worker reads them.
+// The Edencom Link token. Only this worker reads them.
 const storage = {
   get: async (key) => (await chrome.storage.local.get(key))[key],
   set: (key, value) => chrome.storage.local.set({ [key]: value }),
@@ -66,7 +65,6 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => 
     storage,
     authFlow: (url) => chrome.identity.launchWebAuthFlow({ url, interactive: true }),
     redirect: (path) => chrome.identity.getRedirectURL(path),
-    eveClientId: EVE_CLIENT_ID,
     now: () => Date.now(),
   }).then(sendResponse)
   return true // the answer comes later

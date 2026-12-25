@@ -19,9 +19,8 @@ the Mission Control site (https://mc2.edencom.link) to RC2.
   login. You log in on RC2 itself; the extension never asks for your password.
 - It claims tasks on RC2 only after you confirm them in a window of the
   extension, one task at a time.
-- Optional: it reads the location, ship, clones and skills of your cyno
-  characters, from an EVE login or from your Edencom Link account, so that the
-  site can plan the cynos.
+- Optional: it reads the location, ship and clones of your cyno characters
+  from your Edencom Link account, so that the site can plan the cynos.
 
 The extension accepts requests only from mc2.edencom.link, and only for these
 named operations. It is not a general proxy. There is no server, no account
@@ -41,20 +40,17 @@ and no analytics. Your data stays in your browser.
 
 **Single purpose:**
 Connect the Mission Control site to RC2 and, if the pilot wants, to the pilot's
-EVE character data, so that the site can plan GSOL citadel fuel missions.
+EVE character data on Edencom Link, so that the site can plan GSOL citadel fuel
+missions.
 
 **Permission justification:**
 
-- `storage`: keeps the pilot's EVE tokens and Edencom Link token in the
-  extension, so that the site never gets a token.
-- `identity`: opens the EVE login and the Edencom Link connect page with
+- `storage`: keeps the pilot's Edencom Link token in the extension, so that
+  the site never gets a token.
+- `identity`: opens the Edencom Link connect page with
   `chrome.identity.launchWebAuthFlow`, and gets the callback address.
 - Host `https://rc2.goonfleet.com/*`: reads the citadel fuel tasks and claims
   the tasks that the pilot confirms, with the pilot's own RC2 login.
-- Host `https://login.eveonline.com/*`: EVE login (OAuth with PKCE) and token
-  refresh for the cyno characters.
-- Host `https://esi.evetech.net/*`: reads the location, ship, clones and skills
-  of the pilot's own characters.
 - Host `https://edencom.link/*`: reads the pilot's own character data from
   Edencom Link, if the pilot selects that source.
 
@@ -62,8 +58,8 @@ EVE character data, so that the site can plan GSOL citadel fuel missions.
 
 **Data usage** (tick these):
 
-- Authentication information (the EVE and Edencom Link tokens, kept only in
-  the extension).
+- Authentication information (the Edencom Link token, kept only in the
+  extension).
 - Location (the in-game location of the pilot's EVE characters).
 - Website content (the RC2 fuel tasks).
 

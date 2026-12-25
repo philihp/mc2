@@ -16,18 +16,18 @@ test('the steps go in a loop', () => {
 test('step 1: only the site files move, and the service worker stores them', () => {
   const v = view(0)
   assert.equal(v.host, 'active')
-  assert.deepEqual([v.rc2, v.esi, v.extension, v.message], ['idle', 'idle', 'idle', 'idle'])
+  assert.deepEqual([v.rc2, v.edencom, v.extension, v.message], ['idle', 'idle', 'idle', 'idle'])
   assert.equal(v.worker, 'active')
   assert.equal(v.hostNote, 'first load')
 })
 
-test('RC2 comes before ESI, and each stays connected', () => {
+test('RC2 comes before Edencom Link, and each stays connected', () => {
   assert.deepEqual(
     each((v) => v.rc2),
     ['idle', 'active', 'done', 'done', 'done'],
   )
   assert.deepEqual(
-    each((v) => v.esi),
+    each((v) => v.edencom),
     ['idle', 'idle', 'active', 'done', 'done'],
   )
   assert.deepEqual(

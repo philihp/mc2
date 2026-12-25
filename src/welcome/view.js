@@ -13,8 +13,8 @@ const TEXTS = [
   ['Load the page one time.', 'This app runs in a service worker on your browser.'],
   ['The extension reads the fuel tasks from RC2.', 'Connects to RC2 through your own browser.'],
   [
-    'The extension reads your characters from ESI.',
-    'Reads your ESI through a local browser extension.',
+    'The extension reads your characters from Edencom Link.',
+    'Edencom Link keeps a copy of your characters from EVE.',
   ],
   [
     'The planner runs in the page.',
@@ -49,7 +49,7 @@ export const view = (step) => {
   return {
     step,
     rc2: state([1], 1),
-    esi: state([2], 2),
+    edencom: state([2], 2),
     extension: state([1, 2], 1),
     message: state([1, 2], 1),
     page: includes(step, [0, 3, 4]) ? 'active' : 'idle',
