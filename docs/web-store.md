@@ -83,14 +83,9 @@ And certify:
 **Visibility:** Unlisted until the GSOL or RC2 administrators approve. Then
 Public.
 
-## After the first upload
+## Extension ID
 
-The store gives the extension a new ID (the store package has no `key`). Put
-it in:
-
-1. `.env.example` and the hosting environment: `VITE_EXTENSION_ID`.
-2. `src/ui/settings.js`: `DEFAULT_EXTENSION_ID`.
-3. The EVE developer application: callback
-   `https://<new id>.chromiumapp.org/eve`.
-
-Then deploy the site again.
+The store gave the extension the ID `cklaifblfiabbfkmnpkpmoalaeilpbpo` (the
+store package has no `key`). It is `STORE_EXTENSION_ID` in
+`src/ui/settings.js`. The EVE developer application needs the callback
+`https://cklaifblfiabbfkmnpkpmoalaeilpbpo.chromiumapp.org/eve`.
