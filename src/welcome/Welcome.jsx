@@ -87,7 +87,7 @@ const Diagram = ({ v }) => (
         state={v.edencom}
         name="Edencom Link"
         host="edencom.link"
-        what="characters, clones, skills"
+        what="cyno characters (optional)"
       />
     </div>
     <div className="w-pair" aria-hidden="true">
@@ -210,8 +210,9 @@ const Welcome = () => {
       <section className="w-hero">
         <h1>Fuel missions, planned in your browser.</h1>
         <p>
-          Mission Control reads the GSOL fuel tasks from RC2 and your characters from Edencom Link.
-          Your browser does all the work. There is no server between you and your data.
+          Mission Control reads the GSOL fuel tasks from RC2, and your cyno characters from Edencom
+          Link if you connect it. Your browser does all the work. There is no server between you and
+          your data.
         </p>
         <div className="w-actions">
           <a className="w-button solid" href="#start">
@@ -244,7 +245,8 @@ const Welcome = () => {
             <span className="w-card-n">1</span>
             <span className="w-card-title">Add the extension</span>
             <span className="w-card-text">
-              Chrome only. The extension makes the connections to RC2 and Edencom Link.
+              Chrome only. The extension makes the connections to RC2 and Edencom Link. After you
+              add it, mc2.edencom.link opens Plan and Fly in place of this page.
             </span>
             <span className="grow" />
             <a className="w-button solid" href={EXTENSION_URL}>
@@ -255,7 +257,8 @@ const Welcome = () => {
             <span className="w-card-n">2</span>
             <span className="w-card-title">Plan a mission</span>
             <span className="w-card-text">
-              Select a mission, claim its tasks, and fly the steps.
+              In Plan, select a mission and claim its tasks. In Fly, select the pilot that you fly
+              as, and do the steps one at a time.
             </span>
             <span className="grow" />
             <a className="w-button" href="/">
@@ -265,7 +268,6 @@ const Welcome = () => {
           <div className="w-card">
             <span className="w-card-n">3</span>
             <span className="w-card-title">Profit</span>
-            <span className="w-card-text">The citadels have fuel. Complete the tasks in RC2.</span>
           </div>
         </div>
       </section>

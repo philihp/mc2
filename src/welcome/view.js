@@ -11,18 +11,21 @@ export const nextStep = (step) => (step + 1) % STEP_COUNT
 
 const TEXTS = [
   ['Load the page one time.', 'This app runs in a service worker on your browser.'],
-  ['The extension reads the fuel tasks from RC2.', 'Connects to RC2 through your own browser.'],
   [
-    'The extension reads your characters from Edencom Link.',
-    'Edencom Link keeps a copy of your characters from EVE.',
+    'The extension reads the fuel tasks from RC2.',
+    'It uses your own RC2 login, in your own browser.',
   ],
   [
-    'The planner runs in the page.',
-    'Your browser calculates the routes, the cargo and the cyno positions.',
+    'The extension reads your cyno characters from Edencom Link.',
+    'Optional. Edencom Link keeps a copy of your characters from EVE. Mission Control never connects to EVE.',
+  ],
+  [
+    'Plan and Fly run in the page.',
+    'Plan makes missions with the routes, the cargo and the cyno positions. Fly shows each step for the pilot that you select.',
   ],
   [
     'All data stays in localStorage.',
-    'No Mission Control server gets your tasks, your characters or your plans.',
+    'No Mission Control server gets your tasks, your characters, your pilot or your plans.',
   ],
 ]
 
