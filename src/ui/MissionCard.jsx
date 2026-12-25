@@ -3,11 +3,15 @@ import { duration, mainRegion } from './format.js'
 import { Chevron, Warn } from './icons.jsx'
 import { RouteBar } from './RouteBar.jsx'
 
+// A mission is urgent when one of its structures has only a few days of fuel.
+const isUrgent = (mission, now) =>
+  Boolean(mission.earliestExpiry) && Date.parse(mission.earliestExpiry) - now < URGENT_DAYS * DAY
+
 export function TimeLeft({ mission, now, prefix = '' }) {
   if (!mission.earliestExpiry) return null
   const left = Date.parse(mission.earliestExpiry) - now
   if (left >= SHOW_LEFT_DAYS * DAY) return null
-  const urgent = left < URGENT_DAYS * DAY
+  const urgent = isUrgent(mission, now)
   return (
     <span className={`left${urgent ? ' urgent' : ''}`}>
       {urgent && <Warn />}
@@ -19,7 +23,7 @@ export function TimeLeft({ mission, now, prefix = '' }) {
 
 // A count. With onFocus, it is a button that shows its part on the map.
 export const Count = ({ value, one, many, part, focus, onFocus }) => {
-  const className = `count${value === 0 ? ' zero' : ''}${focus === part ? ' on' : ''}`
+  const className = `count part-${part}${value === 0 ? ' zero' : ''}${focus === part ? ' on' : ''}`
   const body = (
     <>
       <b>{value}</b>
@@ -92,7 +96,9 @@ export function MissionCard({
 }) {
   const list = mission.tasks.map((id) => tasks.get(id)).filter(Boolean)
   return (
-    <article className={`card${selected ? ' selected' : ''}`}>
+    <article
+      className={`card${selected ? ' selected' : ''}${isUrgent(mission, now) ? ' urgent' : ''}`}
+    >
       <button
         type="button"
         className="card-main"

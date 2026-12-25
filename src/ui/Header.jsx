@@ -1,28 +1,32 @@
-import { KINDS } from '../config.js'
-import { Refresh, ShipMark } from './icons.jsx'
+import { map } from 'ramda'
+import { FlyMark, PlanMark, Refresh } from './icons.jsx'
 
-// The mission kinds, each shown by the marks of its three ship types. A kind
-// with no planner rules yet cannot be selected.
-export function KindSwitch({ kind, onChange }) {
+// The two modes of the site. Each mode has its color.
+const MODES = [
+  { id: 'plan', href: '#/', label: 'Plan', Icon: PlanMark },
+  { id: 'fly', href: '#/fly', label: 'Fly', Icon: FlyMark },
+]
+
+// The main switch: Plan or Fly. Fly shows the count of the held tasks.
+export function ModeSwitch({ mode, heldCount }) {
   return (
-    <div className="kinds" role="group" aria-label="Mission kind">
-      {KINDS.map((k) => (
-        <button
-          key={k.id}
-          type="button"
-          className={k.id === kind ? 'on' : ''}
-          aria-pressed={k.id === kind}
-          aria-label={k.name}
-          title={k.name}
-          disabled={!k.planned}
-          onClick={() => onChange(k.id)}
-        >
-          {k.ships.map((ship, i) => (
-            <ShipMark key={i} ship={ship} />
-          ))}
-        </button>
-      ))}
-    </div>
+    <nav className="modes" aria-label="Mode">
+      {map(
+        ({ id, href, label, Icon }) => (
+          <a
+            key={id}
+            href={href}
+            className={`mode mode-${id}${mode === id ? ' on' : ''}`}
+            aria-current={mode === id ? 'page' : undefined}
+          >
+            <Icon />
+            {label}
+            {id === 'fly' && heldCount > 0 && <span className="mode-count">{heldCount}</span>}
+          </a>
+        ),
+        MODES,
+      )}
+    </nav>
   )
 }
 
@@ -39,43 +43,24 @@ export function Connections({ marks }) {
   )
 }
 
-export function Header({
-  mode,
-  heldCount,
-  kind,
-  onKind,
-  marks,
-  busy,
-  onRefresh,
-  settingsOpen,
-  onSettings,
-}) {
+export function Header({ mode, heldCount, marks, busy, onRefresh, settingsOpen, onSettings }) {
   return (
     <header className="bar">
-      <div className="bar-row">
-        <div className="brand">
-          <span className="name">Mission Control</span>
-          <span className="tabs" aria-label="Mode">
-            <span className="bracket">[</span>
-            <a
-              href="#/"
-              className={`tab${mode === 'plan' ? ' on' : ' off'}`}
-              aria-current={mode === 'plan' ? 'page' : undefined}
-            >
-              plan
-            </a>
-            <a
-              href="#/fly"
-              className={`tab${mode === 'fly' ? ' on' : ' off'}`}
-              aria-current={mode === 'fly' ? 'page' : undefined}
-            >
-              fly
-              {heldCount > 0 && <span className="tab-count">{heldCount}</span>}
-            </a>
-            <span className="bracket">]</span>
-          </span>
-        </div>
-        <span className="grow" />
+      <span className="name">Mission Control</span>
+      <ModeSwitch mode={mode} heldCount={heldCount} />
+      <div className="bar-right">
+        <Connections marks={marks} />
+        <button
+          type="button"
+          className="outline icon"
+          aria-label="Refresh"
+          onClick={onRefresh}
+          disabled={busy}
+        >
+          <Refresh />
+        </button>
+      </div>
+      <div className="bar-links">
         <a href="/welcome/">how it works</a>
         <button
           type="button"
@@ -88,22 +73,6 @@ export function Header({
         >
           settings
         </button>
-      </div>
-      <div className="bar-row">
-        <KindSwitch kind={kind} onChange={onKind} />
-        <span className="grow" />
-        <div className="bar-right">
-          <Connections marks={marks} />
-          <button
-            type="button"
-            className="outline icon"
-            aria-label="Refresh"
-            onClick={onRefresh}
-            disabled={busy}
-          >
-            <Refresh />
-          </button>
-        </div>
       </div>
     </header>
   )

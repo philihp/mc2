@@ -14,6 +14,8 @@ import { dockSystems, openTasks } from '../rc2/tasks.js'
 import { characterMark, connectionMarks } from './connections.js'
 import { FlyPage } from './FlyPage.jsx'
 import { Header } from './Header.jsx'
+import { missionCounts } from './kinds.js'
+import { KindTabs } from './KindTabs.jsx'
 import { MissionCard } from './MissionCard.jsx'
 import { MissionPage } from './MissionPage.jsx'
 import { PlanMap } from './PlanMap.jsx'
@@ -303,18 +305,7 @@ export default function App() {
     if (!data) return <div className="single">{problem ?? <Planning />}</div>
     if (!data.demo && data.tasks.length === 0)
       return <div className="single">{problem ?? <NoTasks onRetry={refresh} />}</div>
-    if (!current)
-      return (
-        <div className="single">{<Planning count={data.demo ? null : data.tasks.length} />}</div>
-      )
-    if (current.error)
-      return (
-        <div className="single">
-          <Rc2Error error={`The planner stopped: ${current.error}`} onRetry={refresh} />
-        </div>
-      )
-    const { result, names, view } = current
-    if (openIndex >= 0)
+    if (current?.result && openIndex >= 0)
       return (
         <MissionPage
           key={missions[openIndex].id}
@@ -322,8 +313,8 @@ export default function App() {
           index={openIndex}
           tasks={tasks}
           docks={docks}
-          names={names}
-          view={view}
+          names={current.names}
+          view={current.view}
           now={clock}
           side={problem}
           canClaim={!DEMO && conn.status !== 'no-extension'}
@@ -336,41 +327,65 @@ export default function App() {
           onGo={(i) => open(missions[i].id)}
         />
       )
+    const { result, names, view } = current ?? {}
+    // The mission list of the selected kind. The tabs stay while a kind plans.
+    const list = !current ? (
+      <Planning count={data.demo ? null : data.tasks.length} />
+    ) : current.error ? (
+      <Rc2Error error={`The planner stopped: ${current.error}`} onRetry={refresh} />
+    ) : (
+      <>
+        <div className="list-head">
+          <h1>
+            <span className="mode-num">{missions.length}</span>{' '}
+            {missions.length === 1 ? 'mission' : 'missions'}
+          </h1>
+          <span className="muted">
+            {tasks.size} tasks · {result.unplanned.length} not planned
+          </span>
+        </div>
+        {!result.provenOptimal && (
+          <p className="muted small note">The search stopped at its limit.</p>
+        )}
+        {data.warning && <p className="warn small note">{data.warning}</p>}
+        <div className="cards">
+          {missions.map((m, i) => (
+            <MissionCard
+              key={m.id}
+              mission={m}
+              index={i}
+              tasks={tasks}
+              now={clock}
+              selected={m.id === selectedId}
+              focus={focus}
+              onSelect={select}
+              onFocus={focusPart}
+              onOpen={open}
+            />
+          ))}
+        </div>
+      </>
+    )
     return (
       <div className="body">
         <div className="col-main">
-          <div className="list-head">
-            <h1>
-              {missions.length} {missions.length === 1 ? 'mission' : 'missions'}
-            </h1>
-            <span className="muted">
-              {tasks.size} tasks · {result.unplanned.length} not planned
-            </span>
-          </div>
-          {!result.provenOptimal && (
-            <p className="muted small note">The search stopped at its limit.</p>
-          )}
-          {data.warning && <p className="warn small note">{data.warning}</p>}
-          <div className="cards">
-            {missions.map((m, i) => (
-              <MissionCard
-                key={m.id}
-                mission={m}
-                index={i}
-                tasks={tasks}
-                now={clock}
-                selected={m.id === selectedId}
-                focus={focus}
-                onSelect={select}
-                onFocus={focusPart}
-                onOpen={open}
-              />
-            ))}
+          <KindTabs
+            kind={kind}
+            counts={missionCounts(plans, planKey)}
+            onChange={(k) => update({ ...settings, kind: k })}
+          />
+          <div
+            className="kind-panel"
+            id="kind-panel"
+            role="tabpanel"
+            aria-labelledby={`kind-${kind}`}
+          >
+            {list}
           </div>
         </div>
         <div className="col-side">
           {problem}
-          {view && (
+          {result && view && (
             <PlanMap
               view={view}
               missions={missions}
@@ -384,19 +399,17 @@ export default function App() {
               onSelect={select}
             />
           )}
-          <Unplanned unplanned={result.unplanned} tasks={tasks} />
+          {result && <Unplanned unplanned={result.unplanned} tasks={tasks} />}
         </div>
       </div>
     )
   })()
 
   return (
-    <div className="app">
+    <div className="app" data-mode={route.mode}>
       <Header
         mode={route.mode}
         heldCount={held?.length ?? null}
-        kind={kind}
-        onKind={(k) => update({ ...settings, kind: k })}
         marks={[
           ...connectionMarks({ conn, data, clock, demo: DEMO, lastAnswer }),
           characterMark({ source, charConn, characters, clock, demo: DEMO }),

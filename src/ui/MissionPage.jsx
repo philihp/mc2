@@ -19,9 +19,9 @@ export const Marker = ({ kind }) => (
         <circle cx="9" cy="9" r="2.4" fill="#f4f4f5" />
       </>
     ) : kind === 'stop' ? (
-      <rect x="4.5" y="4.5" width="9" height="9" fill="#8f8ff5" />
+      <rect x="4.5" y="4.5" width="9" height="9" fill="var(--route)" />
     ) : (
-      <path d="M9 2.5 15.5 9 9 15.5 2.5 9Z" fill="none" stroke="#8f8ff5" strokeWidth="1.6" />
+      <path d="M9 2.5 15.5 9 9 15.5 2.5 9Z" fill="none" stroke="var(--route)" strokeWidth="1.6" />
     )}
   </svg>
 )

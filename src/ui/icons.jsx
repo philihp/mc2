@@ -71,11 +71,17 @@ const SHIP_PATHS = {
 }
 
 export const ShipMark = ({ ship }) => (
-  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="ship-mark">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    aria-hidden="true"
+    className={`ship-mark ship-${ship}`}
+  >
     {ship === 'cyno' ? (
       <path
         d="M8 1.5L10.2 5.8L14.5 8L10.2 10.2L8 14.5L5.8 10.2L1.5 8L5.8 5.8Z"
-        fill="#3ecf7e"
+        fill="currentColor"
         stroke="#17181a"
         strokeWidth="1.2"
         strokeLinejoin="round"
@@ -91,5 +97,21 @@ export const ShipMark = ({ ship }) => (
     ) : (
       <path d={SHIP_PATHS[ship]} fill="currentColor" />
     )}
+  </svg>
+)
+
+// Plan: a route with three places. Fly: a ship that points up and right.
+export const PlanMark = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+    <path d="M3.5 13.5 9 5l5.5 6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <circle cx="3.5" cy="13.5" r="2.2" fill="currentColor" />
+    <circle cx="9" cy="5" r="2.2" fill="currentColor" />
+    <circle cx="14.5" cy="11" r="2.2" fill="currentColor" />
+  </svg>
+)
+
+export const FlyMark = () => (
+  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+    <path d="M15.5 2.5 11 15.5 8.2 9.8 2.5 7Z" fill="currentColor" strokeLinejoin="round" />
   </svg>
 )
