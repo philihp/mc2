@@ -57,8 +57,9 @@ export const defaults = () => ({
   // Upwell Hauler of the Deluge pilot: the infrastructure hold in the black
   // ops kinds is 30,000 m³ and 10% more for each level.
   upwellHauler: DEFAULT_SETTINGS.upwellHauler,
-  // The pilot's names in RC2. Fly shows the tasks that these names hold.
-  rc2Names: [],
+  // The RC2 name the pilot flies as, selected on Fly. Fly shows the tasks that
+  // this name holds.
+  pilot: null,
   // Where the cyno characters come from: 'edencom' (the pilot's Edencom Link
   // account) or 'none'.
   characterSource: 'none',
@@ -73,7 +74,9 @@ const kindOf = (saved) =>
 export const loadSettings = () => {
   const saved = read(SETTINGS) ?? {}
   const base = defaults()
-  const { missionSize: _old, ...rest } = saved
+  // The first builds kept a list of RC2 names; the first one is the pilot.
+  const { missionSize: _old, rc2Names, ...rest } = saved
+  if (rest.pilot === undefined && Array.isArray(rc2Names)) rest.pilot = rc2Names[0] ?? null
   // The first builds could read characters with EVE logins in the extension.
   if (rest.characterSource === 'esi') rest.characterSource = 'none'
   // A saved ID that is one of the two known IDs follows the default, so the

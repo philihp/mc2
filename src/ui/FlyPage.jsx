@@ -16,7 +16,7 @@ import {
   tripShare,
   undo,
 } from '../fly/flight.js'
-import { assignees, heldBy } from '../rc2/held.js'
+import { heldBy, pilotChoices } from '../rc2/held.js'
 import { duration, mainRegion, n } from './format.js'
 import { Copy, Tri, Warn } from './icons.jsx'
 import { TimeLeft } from './MissionCard.jsx'
@@ -329,26 +329,42 @@ function Next({ steps, tasks, now, cynos, names }) {
   )
 }
 
-function Names({ assigned, onPick }) {
-  const names = assignees(assigned)
+// The RC2 name the pilot flies as. It stays the same during a flight, because
+// a new name would add that pilot's tasks to the flight.
+function PilotPick({ choices, pilot, locked, onPick }) {
+  return (
+    <div className="pilot-pick">
+      <label htmlFor="pilot">Flying as</label>
+      <select
+        id="pilot"
+        value={pilot ?? ''}
+        disabled={locked}
+        onChange={(e) => onPick(e.target.value || null)}
+      >
+        {!pilot && <option value="">Select your name</option>}
+        {choices.map((c) => (
+          <option key={c.name} value={c.name}>
+            {c.name} · {plural(c.count, 'task', 'tasks')}
+          </option>
+        ))}
+      </select>
+      {locked && <span className="muted small">End the flight to change the pilot.</span>}
+    </div>
+  )
+}
+
+function NoPilot({ pick, nobody }) {
   return (
     <section className="panel state">
-      <h2>Which RC2 names are yours?</h2>
-      {names.length === 0 ? (
+      <h2>Which pilot are you?</h2>
+      {nobody ? (
         <p className="muted">Nobody holds a citadel fuel task in RC2 now.</p>
       ) : (
         <>
-          <p className="muted">Fly shows the citadel fuel tasks that these names hold.</p>
-          <div className="name-picks">
-            {names.map((name) => (
-              <button key={name} type="button" className="outline" onClick={() => onPick(name)}>
-                {name}
-              </button>
-            ))}
-          </div>
+          <p className="muted">Fly shows the citadel fuel tasks that this pilot holds.</p>
+          {pick}
         </>
       )}
-      <p className="muted small">You can change the names in Settings.</p>
     </section>
   )
 }
@@ -406,7 +422,7 @@ export function FlyPage({
   characters,
   now,
   side,
-  onNames,
+  onPilot,
   onEnd,
 }) {
   const [flight, setFlightState] = useState(() => (demo ? null : loadFlight()))
@@ -421,11 +437,14 @@ export function FlyPage({
     else clearFlight()
   }
 
-  const names = settings.rc2Names ?? []
-  const namesKey = names.join('\n')
+  const pilot = settings.pilot ?? null
   const held = useMemo(
-    () => (demo ? (answer?.tasks ?? []) : heldBy(data?.assigned ?? [], namesKey.split('\n'))),
-    [demo, answer, data, namesKey],
+    () => (demo ? (answer?.tasks ?? []) : heldBy(data?.assigned ?? [], pilot)),
+    [demo, answer, data, pilot],
+  )
+  const choices = pilotChoices(data?.assigned ?? [], pilot)
+  const pick = demo ? null : (
+    <PilotPick choices={choices} pilot={pilot} locked={Boolean(flight)} onPick={onPilot} />
   )
 
   const steps = useMemo(
@@ -492,11 +511,11 @@ export function FlyPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
-  if (!demo && names.length === 0)
+  if (!demo && !pilot)
     return (
       <div className="single">
         {side}
-        <Names assigned={data?.assigned ?? []} onPick={(name) => onNames([name])} />
+        <NoPilot pick={pick} nobody={choices.length === 0} />
       </div>
     )
 
@@ -525,17 +544,18 @@ export function FlyPage({
         <div className="single">
           {side}
           <section className="panel state">
-            <h2>You hold no citadel fuel tasks</h2>
+            <h2>{pilot} holds no citadel fuel tasks</h2>
             <p className="muted">
               Claim a mission in Plan, or claim tasks in RC2. Fly then shows the steps.
             </p>
-            <p className="muted small">RC2 names: {names.join(', ')}</p>
+            {pick}
           </section>
         </div>
       )
     if (answer?.error) return <div className="single">{`The planner stopped: ${answer.error}`}</div>
     return (
       <div className="single">
+        {pick}
         <Planning count={held.length || null} />
       </div>
     )
@@ -588,6 +608,7 @@ export function FlyPage({
   return (
     <div className="body fly">
       <div className="col-main">
+        {pick}
         {!current ? (
           <Complete flight={{ ...shown, fueled: fueledNow }} held={held} onEnd={end} />
         ) : (

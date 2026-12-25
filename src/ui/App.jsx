@@ -280,7 +280,7 @@ export default function App() {
     openMission(id)
   }
 
-  const held = DEMO ? null : heldBy(data?.assigned ?? [], settings.rc2Names)
+  const held = DEMO ? null : heldBy(data?.assigned ?? [], settings.pilot)
 
   const content = (() => {
     if (route.mode === 'fly')
@@ -293,7 +293,7 @@ export default function App() {
           characters={cynos}
           now={clock}
           side={problem}
-          onNames={(rc2Names) => update({ ...settings, rc2Names })}
+          onPilot={(pilot) => update({ ...settings, pilot })}
           onEnd={() => {
             window.location.hash = ''
             refresh()
