@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="280" viewBox="0 0 440 280">
+  <rect width="440" height="280" fill="#17181a"/>
+  <g transform="translate(36 52)">
+    <path d="M34 88 Q64 22 94 52" fill="none" stroke="#8f8ff5" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="34" cy="88" r="17" fill="#17181a" stroke="#f4f4f5" stroke-width="7"/>
+    <circle cx="34" cy="88" r="6.5" fill="#f4f4f5"/>
+    <rect x="82" y="40" width="24" height="24" rx="3" fill="#8f8ff5" stroke="#17181a" stroke-width="4"/>
+  </g>
+  <text x="170" y="132" fill="#f4f4f5" font-family="Eve Sans Neue Expanded, Eve Sans Neue, Helvetica" font-weight="700" font-size="25" letter-spacing="3">MISSION</text>
+  <text x="170" y="164" fill="#f4f4f5" font-family="Eve Sans Neue Expanded, Eve Sans Neue, Helvetica" font-weight="700" font-size="25" letter-spacing="3">CONTROL</text>
+  <text x="170" y="192" fill="#9a9da5" font-family="Eve Sans Neue, Helvetica" font-size="14">GSOL citadel fuel missions</text>
+</svg>
