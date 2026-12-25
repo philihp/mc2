@@ -262,6 +262,11 @@ const Welcome = () => {
               Open Mission Control
             </a>
           </div>
+          <div className="w-card">
+            <span className="w-card-n">3</span>
+            <span className="w-card-title">Profit</span>
+            <span className="w-card-text">The citadels have fuel. Complete the tasks in RC2.</span>
+          </div>
         </div>
       </section>
 
