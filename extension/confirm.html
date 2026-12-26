@@ -3,22 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <title>Mission Control: confirm the claim</title>
-    <link rel="stylesheet" href="confirm.css" />
   </head>
   <body>
-    <header>
-      <span class="name">Mission Control</span>
-      <span id="origin" class="muted"></span>
-    </header>
-    <main>
-      <h1 id="title">Claim tasks in RC2</h1>
-      <ul id="items"></ul>
-      <p id="gone" class="muted" hidden>This claim is no longer open.</p>
-      <div class="buttons">
-        <button id="claim" type="button" class="primary" disabled>Claim</button>
-        <button id="cancel" type="button">Cancel</button>
-      </div>
-    </main>
+    <p>
+      <b>Mission Control</b>
+      <font color="#808080"><span id="origin"></span></font>
+    </p>
+    <hr />
+    <h1 id="title">Claim tasks in RC2</h1>
+    <table id="items" border="1" cellpadding="4" width="100%"></table>
+    <p id="gone" hidden><font color="#808080">This claim is no longer open.</font></p>
+    <p>
+      <button id="claim" type="button" disabled>Claim</button>
+      <button id="cancel" type="button">Cancel</button>
+    </p>
     <script type="module" src="confirm.js"></script>
   </body>
 </html>
