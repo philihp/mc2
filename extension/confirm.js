@@ -6,15 +6,19 @@ const $ = (id) => document.getElementById(id)
 const answer = (confirmed) =>
   chrome.runtime.sendMessage({ type: 'answer', request, confirmed }).finally(() => window.close())
 
+const cell = (tag, text) => {
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+
 const row = (item) => {
-  const li = document.createElement('li')
-  const name = document.createElement('strong')
-  name.textContent = item.name
-  const detail = document.createElement('span')
-  detail.className = 'muted'
-  detail.textContent = [item.type, item.region].filter(Boolean).join(' · ')
-  li.append(name, detail)
-  return li
+  const tr = document.createElement('tr')
+  tr.append(
+    cell('th', item.name),
+    cell('td', [item.type, item.region].filter(Boolean).join(' · ')),
+  )
+  return tr
 }
 
 chrome.runtime.sendMessage({ type: 'get', request }).then((entry) => {
