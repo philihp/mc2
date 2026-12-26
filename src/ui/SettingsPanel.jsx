@@ -1,14 +1,26 @@
-import { useLayoutEffect, useRef } from 'react'
 import { delugeHold } from '../config.js'
+import { Gray, Red } from './bits.jsx'
 import { defaults } from './settings.js'
 
 const n = (x) => Math.round(x).toLocaleString('en-US')
 
+// One row of a settings table: the label, then the input.
 const Row = ({ id, label, children }) => (
-  <div className="field">
-    <label htmlFor={id}>{label}</label>
-    <span className="field-input">{children}</span>
-  </div>
+  <tr>
+    <td>
+      <label htmlFor={id}>{label}</label>
+    </td>
+    <td>{children}</td>
+  </tr>
+)
+
+const Group = ({ title, children }) => (
+  <fieldset>
+    <legend>{title}</legend>
+    <table border="0" cellPadding="2">
+      <tbody>{children}</tbody>
+    </table>
+  </fieldset>
 )
 
 const Text = ({ id, label, value, onChange }) => (
@@ -27,14 +39,13 @@ const Volume = ({ id, label, value, onChange }) => (
   <Row id={id} label={label}>
     <input
       id={id}
-      className="num"
       type="number"
       min="0"
       step="1000"
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-    />
-    <span className="muted">m³</span>
+    />{' '}
+    m³
   </Row>
 )
 
@@ -43,8 +54,8 @@ const SOURCES = [
   ['edencom', 'Edencom Link'],
 ]
 
-// Character data: the source, and the characters with a switch for each one
-// that lights cynos. The tokens stay in the extension.
+// Character data: the source, and the characters with a check box for each
+// one that lights cynos. The token stays in the extension.
 function CharacterData({ s, set, characters, charConn, names, on }) {
   const list = characters?.source === s.characterSource ? characters.list : []
   const off = new Set(s.cynoOff ?? [])
@@ -53,112 +64,103 @@ function CharacterData({ s, set, characters, charConn, names, on }) {
   return (
     <fieldset>
       <legend>Character data</legend>
-      <div className="field">
-        <span>Source</span>
-        <span className="field-input seg" role="group" aria-label="Source of the character data">
-          {SOURCES.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={s.characterSource === id ? 'on' : ''}
-              aria-pressed={s.characterSource === id}
-              onClick={() => set({ characterSource: id })}
-            >
-              {label}
-            </button>
-          ))}
-        </span>
-      </div>
+      <p role="radiogroup" aria-label="Source of the character data">
+        Source:{' '}
+        {SOURCES.map(([id, label]) => (
+          <label key={id}>
+            <input
+              type="radio"
+              name="source"
+              checked={s.characterSource === id}
+              onChange={() => set({ characterSource: id })}
+            />
+            {label}{' '}
+          </label>
+        ))}
+      </p>
       {s.characterSource !== 'none' && (
-        <>
+        <div className="new">
           {charConn?.status === 'login' && (
-            <p className="warn small">Edencom Link refused the token. Connect again.</p>
+            <p>
+              <Red>Edencom Link refused the token. Connect again.</Red>
+            </p>
           )}
-          {charConn?.status === 'error' && <p className="warn small">{charConn.error}</p>}
+          {charConn?.status === 'error' && (
+            <p>
+              <Red>{charConn.error}</Red>
+            </p>
+          )}
           {characters?.errors?.map((e) => (
-            <p key={e.name} className="warn small">
-              {e.name}: {e.error}
+            <p key={e.name}>
+              <Red>
+                {e.name}: {e.error}
+              </Red>
             </p>
           ))}
-          <ul className="char-list">
-            {list.map((c) => (
-              <li key={c.id}>
-                <label>
-                  <input type="checkbox" checked={!off.has(c.id)} onChange={() => toggle(c.id)} />
-                  <span>
-                    <strong>{c.name}</strong>
-                    <span className="muted small">
-                      {' '}
-                      {[
-                        c.systemName ??
-                          names?.[c.systemId] ??
-                          (c.systemId ? `system ${c.systemId}` : null),
-                        c.shipType,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          {list.length > 0 && <p className="muted small">On: the character lights cynos.</p>}
-          <div className="settings-row">
+          {list.length > 0 && (
+            <table border="1" cellPadding="4" cellSpacing="0">
+              <thead>
+                <tr>
+                  <th>cyno</th>
+                  <th align="left">character</th>
+                  <th align="left">system</th>
+                  <th align="left">ship</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((c) => (
+                  <tr key={c.id}>
+                    <td align="center">
+                      <input
+                        type="checkbox"
+                        id={`cyno-${c.id}`}
+                        checked={!off.has(c.id)}
+                        onChange={() => toggle(c.id)}
+                      />
+                    </td>
+                    <td>
+                      <label htmlFor={`cyno-${c.id}`}>
+                        <b>{c.name}</b>
+                      </label>
+                    </td>
+                    <td>
+                      {c.systemName ??
+                        names?.[c.systemId] ??
+                        (c.systemId ? `system ${c.systemId}` : '')}
+                    </td>
+                    <td>{c.shipType}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p>
             {list.length === 0 ? (
-              <button type="button" className="outline" onClick={on.connectEdencom}>
+              <button type="button" onClick={on.connectEdencom}>
                 Connect Edencom Link
               </button>
             ) : (
-              <button type="button" className="link small" onClick={on.disconnectEdencom}>
-                disconnect Edencom Link
+              <button type="button" onClick={on.disconnectEdencom}>
+                Disconnect Edencom Link
               </button>
-            )}
-            <button type="button" className="link small" onClick={on.refresh}>
-              read again
+            )}{' '}
+            <button type="button" onClick={on.refresh}>
+              Read again
             </button>
-          </div>
-          <p className="muted small">
-            Edencom Link reads EVE each 6 hours. The positions can be that old.
           </p>
-        </>
+          <p>
+            <small>
+              <Gray>Edencom Link reads EVE each 6 hours. The positions can be that old.</Gray>
+            </small>
+          </p>
+        </div>
       )}
     </fieldset>
   )
 }
 
-// The panel grows out of the settings button, and goes back into it when it
-// closes. Ease-in, as the owner asked. No movement for a pilot who asks the
-// system for reduced motion.
-const GROW_MS = 260
-
-const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-
-const grow = (sheet, panel, origin, out) => {
-  if (!panel?.animate || reduced()) return null
-  // Measure the panel at its full size: stop a grow that still runs (React
-  // runs the open effect two times in development).
-  ;[panel, sheet].forEach((el) => el.getAnimations().forEach((x) => x.cancel()))
-  const r = panel.getBoundingClientRect()
-  const x = origin ? origin.x - r.left : r.width
-  const y = origin ? origin.y - r.top : 0
-  panel.style.transformOrigin = `${x}px ${y}px`
-  const frames = [
-    { transform: 'scale(0.02)', opacity: 0 },
-    { transform: 'scale(1)', opacity: 1 },
-  ]
-  const options = { duration: GROW_MS, easing: 'ease-in', fill: 'both' }
-  sheet.animate([{ opacity: 0 }, { opacity: 1 }], {
-    ...options,
-    direction: out ? 'reverse' : 'normal',
-  })
-  return panel.animate(frames, { ...options, direction: out ? 'reverse' : 'normal' })
-}
-
+// The settings, as a part of the page below the header.
 export function SettingsPanel({
-  origin = null,
-  closing = false,
-  onClosed = () => {},
   settings: s,
   onChange,
   onClose,
@@ -170,48 +172,11 @@ export function SettingsPanel({
 }) {
   const set = (patch) => onChange({ ...s, ...patch })
   const hold = (ship) => (v) => set({ holds: { ...s.holds, [ship]: v } })
-  const sheetRef = useRef(null)
-  const panelRef = useRef(null)
-  useLayoutEffect(() => {
-    grow(sheetRef.current, panelRef.current, origin, false)
-    // Only when the panel opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  // The page draws again while the panel closes (the clock ticks), so the
-  // close runs one time, keyed on closing alone.
-  const closedRef = useRef(onClosed)
-  useLayoutEffect(() => {
-    closedRef.current = onClosed
-  })
-  useLayoutEffect(() => {
-    if (!closing) return
-    let ended = false
-    const done = () => {
-      if (ended) return
-      ended = true
-      closedRef.current()
-    }
-    const run = grow(sheetRef.current, panelRef.current, origin, true)
-    if (!run) return done()
-    run.onfinish = done
-    // A page in the background draws no frames, so the animation can stop
-    // and never say it ended. Close it at the end of the time anyway.
-    const timer = setTimeout(done, GROW_MS + 50)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [closing])
   return (
-    <div className="sheet" role="dialog" aria-label="Settings" ref={sheetRef}>
-      <section className="panel settings" ref={panelRef}>
-        <div className="panel-head">
-          <h1>Settings</h1>
-          <span className="grow" />
-          <button type="button" className="outline" onClick={onClose}>
-            close
-          </button>
-        </div>
-        <fieldset>
-          <legend>Route</legend>
+    <section aria-label="Settings">
+      <h2>Settings</h2>
+      <form onSubmit={(e) => e.preventDefault()}>
+        <Group title="Route">
           <Text id="home" label="Home system" value={s.home} onChange={(home) => set({ home })} />
           <Text
             id="ret"
@@ -219,9 +184,8 @@ export function SettingsPanel({
             value={s.returnVia}
             onChange={(returnVia) => set({ returnVia })}
           />
-        </fieldset>
-        <fieldset>
-          <legend>Ships</legend>
+        </Group>
+        <Group title="Ships">
           <Volume
             id="torrent"
             label="Torrent hold"
@@ -253,7 +217,7 @@ export function SettingsPanel({
               ))}
             </select>
           </Row>
-        </fieldset>
+        </Group>
         {onCharacters && (
           <CharacterData
             s={s}
@@ -264,28 +228,27 @@ export function SettingsPanel({
             on={onCharacters}
           />
         )}
-        <fieldset>
-          <legend>Extension</legend>
+        <Group title="Extension">
           <Text
             id="ext"
             label="Extension ID"
             value={s.extensionId}
             onChange={(extensionId) => set({ extensionId })}
           />
-        </fieldset>
-        <div className="settings-foot">
-          <button
-            type="button"
-            className="link"
-            onClick={() => onChange({ ...defaults(), kind: s.kind })}
-          >
-            reset to the defaults
+        </Group>
+        <p>
+          <button type="button" onClick={() => onChange({ ...defaults(), kind: s.kind })}>
+            Reset to the defaults
+          </button>{' '}
+          <button type="button" onClick={onRemoveStored}>
+            Remove the stored data
+          </button>{' '}
+          <button type="button" onClick={onClose}>
+            Close
           </button>
-          <button type="button" className="link danger" onClick={onRemoveStored}>
-            remove the stored data
-          </button>
-        </div>
-      </section>
-    </div>
+        </p>
+      </form>
+      <hr />
+    </section>
   )
 }

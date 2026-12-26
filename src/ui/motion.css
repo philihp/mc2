@@ -1,0 +1,154 @@
+/*
+ * Only movement is in this file. The look of the page is the default of the
+ * browser: no fonts, no colors and no layout rules here.
+ */
+
+/* A change of the screen (transition.js). The header and the map keep their
+   place; a mission and a step move from the old place to the new one. */
+::view-transition-group(*) {
+  animation-duration: 0.3s;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+
+/* forward: the new screen comes in from the right, as a wipe. */
+:root[data-transition='forward']::view-transition-old(root),
+:root[data-transition='back']::view-transition-old(root),
+:root[data-transition='down']::view-transition-old(root),
+:root[data-transition='up']::view-transition-old(root),
+:root[data-transition='box']::view-transition-old(root) {
+  animation: none;
+}
+:root[data-transition='forward']::view-transition-new(root) {
+  animation: 0.35s ease-out wipe-from-right;
+}
+:root[data-transition='back']::view-transition-new(root) {
+  animation: 0.35s ease-out wipe-from-left;
+}
+:root[data-transition='down']::view-transition-new(root) {
+  animation: 0.35s ease-out wipe-from-top;
+}
+:root[data-transition='up']::view-transition-new(root) {
+  animation: 0.35s ease-out wipe-from-bottom;
+}
+:root[data-transition='box']::view-transition-new(root) {
+  animation: 0.5s ease-out box-out;
+}
+@keyframes wipe-from-right {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wipe-from-left {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wipe-from-top {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wipe-from-bottom {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes box-out {
+  from {
+    clip-path: inset(50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* The background of a row that becomes selected or active. */
+table,
+tr,
+td,
+th {
+  transition: background-color 0.3s;
+}
+
+/* A part of a drawing that goes dim or comes back. */
+svg * {
+  transition:
+    opacity 0.3s,
+    fill 0.3s,
+    stroke 0.3s;
+}
+
+/* A folded list opens and closes. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 0.3s,
+    content-visibility 0.3s allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+
+/* A row or a note that is new on the screen. */
+.new {
+  animation: 0.4s ease-out arrive;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5em);
+  }
+}
+
+/* A line of a drawing that draws itself (pathLength is 1). */
+.draw {
+  stroke-dasharray: 1;
+  animation: 0.9s ease-out draw;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The text of a button that changes (copy, copied). */
+.flash {
+  animation: 0.6s flash;
+}
+@keyframes flash {
+  from {
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

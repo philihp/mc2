@@ -10,6 +10,14 @@ modes. It finds the extension with an operation that the extension refuses
 (`src/ui/presence.js`), so the check reads no RC2 data. `?demo` always opens the app, and the home
 page stays at `/welcome/`.
 
+## Look
+
+The pages look like plain HTML of 1999: the default font and colors of the browser, tables with
+borders, and horizontal rules. There is no stylesheet for the look. `src/ui/motion.css` holds only
+movement: the transitions between screens (`src/ui/transition.js`, the View Transitions API) and
+small animations. The drawings (the map, the route marks) take their colors from `src/ui/ink.js`.
+A narrow window gets one column from `src/ui/useNarrow.js`, not from CSS.
+
 ## Parts
 
 | Folder         | Contents                                                          |

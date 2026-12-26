@@ -4,8 +4,8 @@ import App from './App.jsx'
 import Welcome from '../welcome/Welcome.jsx'
 import { extensionPresent, rememberPresence, rememberedPresence, screenOf } from './presence.js'
 import { loadSettings } from './settings.js'
-import './app.css'
-import '../welcome/welcome.css'
+import { withTransition } from './transition.js'
+import './motion.css'
 
 const DEMO = new URLSearchParams(globalThis.location?.search ?? '').has('demo')
 
@@ -17,7 +17,8 @@ function Root() {
     if (DEMO) return
     extensionPresent(loadSettings().extensionId).then((found) => {
       rememberPresence(found)
-      setPresent(found)
+      // The home page opens into the app, or the app closes into the home page.
+      withTransition(() => setPresent(found), 'box')
     })
   }, [])
   const screen = screenOf({ demo: DEMO, present })

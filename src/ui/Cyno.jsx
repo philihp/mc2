@@ -1,12 +1,7 @@
 // The cyno character of a jump: a green star, the name and the move.
+import { Gray, Green, Red } from './bits.jsx'
 
-export const STAR = 'M8 1.5L10.2 5.8L14.5 8L10.2 10.2L8 14.5L5.8 10.2L1.5 8L5.8 5.8Z'
-
-export const Star = () => (
-  <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" className="star">
-    <path d={STAR} fill="#3ecf7e" />
-  </svg>
-)
+export const Star = () => <Green>★</Green>
 
 const gatesText = (n) => `${n} ${n === 1 ? 'gate' : 'gates'}`
 
@@ -24,20 +19,23 @@ export function CynoLine({ cyno, names, path = true }) {
   if (cyno === undefined) return null
   if (cyno === null)
     return (
-      <div className="cyno-line warn small">
-        <Star /> no cyno character reaches this system
+      <div>
+        <small>
+          <Star /> <Red>no cyno character reaches this system</Red>
+        </small>
       </div>
     )
   return (
-    <div className="cyno-line small">
-      <Star />
-      <strong>{cyno.name}</strong>
-      <span className="muted">{moveText(cyno)}</span>
-      {path && cyno.gates > 0 && (
-        <div className="cyno-path muted">
-          {cyno.path.map((id) => names?.[id] ?? id).join(' › ')}
-        </div>
-      )}
+    <div>
+      <small>
+        <Star /> <b>{cyno.name}</b> <Gray>{moveText(cyno)}</Gray>
+        {path && cyno.gates > 0 && (
+          <>
+            <br />
+            <Gray>{cyno.path.map((id) => names?.[id] ?? id).join(' › ')}</Gray>
+          </>
+        )}
+      </small>
     </div>
   )
 }

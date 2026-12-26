@@ -1,66 +1,55 @@
-// The route bar of a mission: home, each jump as a segment whose length
-// follows its light-years, the stops with their tasks above and their
-// excursions below, then home again.
+// The route bar of a mission: home, each jump as a horizontal rule whose
+// length follows its light-years, the stops with their tasks above and their
+// excursions below, then home again. It is one table row.
 //
-// In Fly the bar also shows the progress: the jumps already flown are dim
-// (passed), a fueled task is green, and the pointer on a place (or a tap)
-// opens a card about it (card).
+// In Fly the bar also shows the progress: the jumps already flown are green,
+// a fueled task is green, and a click on a place opens a card about it (card).
 import { useState } from 'react'
 import { DAY, URGENT_DAYS } from '../config.js'
+import { Grid } from './bits.jsx'
+import { INK, MARK } from './ink.js'
 
-const C = {
-  // The color of the mode: Plan or Fly.
-  line: 'var(--route)',
-  text: '#f4f4f5',
-  panel: '#1f2024',
-  urgent: '#e3b341',
-  ok: '#3ecf7e',
-}
-const fillOf = (mark) => (mark === 'ok' ? C.ok : mark ? C.urgent : C.text)
+const fillOf = (mark) => (mark === 'ok' ? INK.ok : mark ? INK.urgent : INK.text)
 const CELL = 14
-const H = 41
-const Y = 16
+const H = 46
+const Y = 23
 
-const triangle = (cx, top, fill, className) => (
+const triangle = (cx, top, fill) => (
   <path
     key={`${cx}-${top}`}
-    className={className}
     d={`M${cx} ${top}L${cx + 4.9} ${top + 8.4}H${cx - 4.9}Z`}
     fill={fill}
-    stroke={C.panel}
+    stroke={INK.page}
     strokeWidth="1"
     strokeLinejoin="round"
   />
 )
 
-const Home = ({ left, right }) => (
-  <svg width={CELL} height={H} viewBox={`0 0 ${CELL} ${H}`} aria-hidden="true">
-    <path
-      className="r-line"
-      d={`M${left ? 0 : 7} ${Y}H${right ? CELL : 7}`}
-      stroke={C.line}
-      strokeWidth="2"
-    />
-    <g className="r-node">
-      <circle cx="7" cy={Y} r="4.8" fill={C.panel} stroke={C.text} strokeWidth="1.5" />
-      <circle cx="7" cy={Y} r="1.7" fill={C.text} />
-    </g>
+const Svg = ({ width, children }) => (
+  <svg
+    width={width}
+    height={H}
+    viewBox={`0 0 ${width} ${H}`}
+    aria-hidden="true"
+    style={{ display: 'block' }}
+  >
+    {children}
   </svg>
 )
 
+const Home = ({ left, right }) => (
+  <Svg width={CELL}>
+    <path d={`M${left ? 0 : 7} ${Y}H${right ? CELL : 7}`} stroke={INK.muted} strokeWidth="2" />
+    <circle cx="7" cy={Y} r="4.8" fill={INK.page} stroke={INK.text} strokeWidth="1.5" />
+    <circle cx="7" cy={Y} r="1.7" fill={INK.text} />
+  </Svg>
+)
+
 const Point = () => (
-  <svg width={CELL} height={H} viewBox={`0 0 ${CELL} ${H}`} aria-hidden="true">
-    <path className="r-line" d={`M0 ${Y}H${CELL}`} stroke={C.line} strokeWidth="2" />
-    <circle
-      className="r-node"
-      cx="7"
-      cy={Y}
-      r="2.5"
-      fill={C.panel}
-      stroke={C.line}
-      strokeWidth="1.4"
-    />
-  </svg>
+  <Svg width={CELL}>
+    <path d={`M0 ${Y}H${CELL}`} stroke={INK.muted} strokeWidth="2" />
+    <circle cx="7" cy={Y} r="2.5" fill={INK.page} stroke={INK.line} strokeWidth="1.4" />
+  </Svg>
 )
 
 const Stop = ({ above, below }) => {
@@ -68,69 +57,69 @@ const Stop = ({ above, below }) => {
   const centers = (list) => list.map((_, i) => width / 2 + (i - (list.length - 1) / 2) * CELL)
   const mid = width / 2
   return (
-    <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} aria-hidden="true">
-      <path className="r-line" d={`M0 ${Y}H${width}`} stroke={C.line} strokeWidth="2" />
-      {centers(above).map((cx, i) => triangle(cx, 1.2, fillOf(above[i]), 'r-top'))}
+    <Svg width={width}>
+      <path d={`M0 ${Y}H${width}`} stroke={INK.muted} strokeWidth="2" />
+      {centers(above).map((cx, i) => triangle(cx, Y - 14.8, fillOf(above[i])))}
       {below.length > 0 && (
         <path
-          className="r-dash"
-          d={`M${mid} 20V${below.length > 1 ? 26 : 31}${
+          d={`M${mid} ${Y + 4}V${Y + (below.length > 1 ? 10 : 15)}${
             below.length > 1
-              ? `M${centers(below)[0]} 26H${centers(below).at(-1)}${centers(below)
-                  .map((cx) => `M${cx} 26V31`)
+              ? `M${centers(below)[0]} ${Y + 10}H${centers(below).at(-1)}${centers(below)
+                  .map((cx) => `M${cx} ${Y + 10}V${Y + 15}`)
                   .join('')}`
               : ''
           }`}
           fill="none"
-          stroke={C.text}
+          stroke={INK.text}
           strokeWidth="1.5"
           strokeDasharray="2.6 2.4"
         />
       )}
-      {centers(below).map((cx, i) => triangle(cx, 30.2, fillOf(below[i]), 'r-bot'))}
+      {centers(below).map((cx, i) => triangle(cx, Y + 14.2, fillOf(below[i])))}
       <rect
-        className="r-node"
         x={mid - 3.6}
-        y="12.4"
+        y={Y - 3.6}
         width="7.2"
         height="7.2"
-        fill={C.line}
-        stroke={C.panel}
+        fill={INK.line}
+        stroke={INK.page}
         strokeWidth="1"
       />
-    </svg>
+    </Svg>
   )
 }
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 
-// A place of the bar that opens its card for the pointer, and for a tap.
+// The cell of a place. With a card, a click (or Enter) opens the card.
 function Place({ index, open, setOpen, label, children }) {
+  const toggle = setOpen ? () => setOpen(open === index ? null : index) : null
   return (
-    <button
-      type="button"
-      className={`route-place${open === index ? ' on' : ''}`}
-      aria-label={label}
-      aria-expanded={open === index}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(index)}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(null)}
-      onClick={() => setOpen(open === index ? null : index)}
-      onBlur={() => setOpen(null)}
+    <td
+      width="1"
+      title={label}
+      {...(toggle
+        ? {
+            role: 'button',
+            tabIndex: 0,
+            'aria-label': label,
+            'aria-expanded': open === index,
+            bgcolor: open === index ? MARK : undefined,
+            onClick: toggle,
+            onKeyDown: (e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return
+              e.preventDefault()
+              toggle()
+            },
+          }
+        : {})}
     >
       {children}
-    </button>
+    </td>
   )
 }
 
-export function RouteBar({
-  mission,
-  tasks,
-  now,
-  focus = null,
-  passed = 0,
-  fueled = null,
-  card = null,
-}) {
+export function RouteBar({ mission, tasks, now, passed = 0, fueled = null, card = null }) {
   const [open, setOpen] = useState(null)
   const mark = (taskId) => {
     if (fueled?.has(taskId)) return 'ok'
@@ -138,28 +127,27 @@ export function RouteBar({
     return Boolean(t?.expires) && Date.parse(t.expires) - now < URGENT_DAYS * DAY
   }
   const jumps = mission.steps.filter((s) => s.type === 'jump')
-  const wrap = (i, step, node) =>
-    card ? (
-      <Place key={`n${i}`} index={i} open={open} setOpen={setOpen} label={step.toName}>
-        {node}
-      </Place>
-    ) : (
-      node
-    )
+  const total = jumps.reduce((sum, step) => sum + (step.ly ?? 1), 0) || 1
+  const place = (i, step, node) => (
+    <Place key={`n${i}`} index={i} open={open} setOpen={card ? setOpen : null} label={step.toName}>
+      {node}
+    </Place>
+  )
   const parts = jumps.flatMap((step, i) => {
-    const seg = `route-seg${i < passed ? ' passed' : ''}`
-    const segment = <span key={`s${i}`} className={seg} style={{ flex: `${step.ly ?? 1} 1 0px` }} />
-    if (step.kind === 'home') return [segment, wrap(i, step, <Home key={`n${i}`} left />)]
-    if (step.kind !== 'stop') return [segment, wrap(i, step, <Point key={`n${i}`} />)]
-    const stopIndex = mission.stops.findIndex((s) => s.systemId === step.to)
-    const runs = mission.stops[stopIndex]?.runs ?? []
+    const segment = (
+      <td key={`s${i}`} width={`${(((step.ly ?? 1) / total) * 100).toFixed(1)}%`}>
+        {i < passed ? <hr noshade="noshade" color={INK.ok} /> : <hr />}
+      </td>
+    )
+    if (step.kind === 'home') return [segment, place(i, step, <Home left />)]
+    if (step.kind !== 'stop') return [segment, place(i, step, <Point />)]
+    const runs = mission.stops.find((s) => s.systemId === step.to)?.runs ?? []
     return [
       segment,
-      wrap(
+      place(
         i,
         step,
         <Stop
-          key={`n${i}`}
           above={runs.filter((r) => r.gates === 0).map((r) => mark(r.taskId))}
           below={runs.filter((r) => r.gates > 0).map((r) => mark(r.taskId))}
         />,
@@ -168,21 +156,30 @@ export function RouteBar({
   })
   const summary = `${plural(mission.jumps, 'jump', 'jumps')}, ${plural(mission.excursions, 'excursion', 'excursions')}, ${plural(mission.tasks.length, 'task', 'tasks')}`
   return (
-    <div className="route-wrap">
-      <div
-        className={`route${focus ? ` focus-${focus}` : ''}`}
+    <>
+      <table
+        border="0"
+        cellPadding="0"
+        cellSpacing="0"
+        width="100%"
         {...(card
           ? { role: 'group', 'aria-label': `Route: ${summary}` }
           : { role: 'img', 'aria-label': summary })}
       >
-        <Home right />
-        {parts}
-      </div>
+        <tbody>
+          <tr>
+            <td width="1">
+              <Home right />
+            </td>
+            {parts}
+          </tr>
+        </tbody>
+      </table>
       {card && open !== null && jumps[open] && (
-        <div className="route-card" role="status">
+        <Grid key={open} className="new" role="status">
           {card(open, jumps[open])}
-        </div>
+        </Grid>
       )}
-    </div>
+    </>
   )
 }

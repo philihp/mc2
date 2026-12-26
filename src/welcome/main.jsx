@@ -1,8 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Welcome from './Welcome.jsx'
-import '../ui/app.css'
-import './welcome.css'
+import '../ui/motion.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
