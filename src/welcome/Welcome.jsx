@@ -1,5 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { DEFAULT_EXTENSION_ID } from '../ui/settings.js'
+import { Gray, Layout } from '../ui/bits.jsx'
+import { DONE, INK, MARK } from '../ui/ink.js'
+import { useNarrow } from '../ui/useNarrow.js'
 import { LAST_STEP, STEP_MS, nextStep, view } from './view.js'
 
 // The page where a pilot gets the extension. Replace it with the Chrome Web
@@ -16,167 +19,221 @@ const subscribeReduced = (onChange) => {
 }
 const readReduced = () => window.matchMedia(REDUCED).matches
 
-const Mark = ({ state }) => <span className="w-mark" data-state={state} aria-hidden="true" />
+// The background of a part of the diagram: yellow while it works, green when
+// it is done, none before.
+const tone = (state) => (state === 'active' ? MARK : state === 'done' ? DONE : undefined)
+const sign = (state) => (state === 'active' ? '[*]' : state === 'done' ? '[x]' : '[ ]')
 
-const Wire = ({ state, up = false, label, size = 'm' }) => (
-  <div className="w-wire" aria-hidden="true">
-    <div className="w-line" data-state={state} data-size={size}>
-      <span className="w-dot" data-dir={up ? 'up' : 'down'} />
-    </div>
-    {label && <span className="w-wire-label">{label}</span>}
-  </div>
+const Box = ({ state, children, ...rest }) => (
+  <table border="1" cellPadding="6" cellSpacing="0" width="100%" bgcolor={tone(state)} {...rest}>
+    <tbody>
+      <tr>
+        <td>{children}</td>
+      </tr>
+    </tbody>
+  </table>
+)
+
+const Wire = ({ state, up = false, label }) => (
+  <center aria-hidden="true">
+    <tt>
+      {state === 'active' ? <b>{up ? '^' : 'v'}</b> : '|'}
+      {label && <Gray> {label}</Gray>}
+    </tt>
+  </center>
 )
 
 const Source = ({ state, name, host, what }) => (
-  <div className="w-node" data-state={state}>
-    <div className="w-node-head">
-      <Mark state={state} />
-      <span className="w-node-name">{name}</span>
-    </div>
-    <div className="w-host">{host}</div>
-    <div className="w-what">{what}</div>
-  </div>
+  <Box state={state}>
+    <tt>{sign(state)}</tt> <b>{name}</b>
+    <br />
+    <tt>{host}</tt>
+    <br />
+    <small>{what}</small>
+  </Box>
 )
+
+const GATES = [
+  'M24 132 L62 104 L96 122 L138 96 L176 118 L222 92 L268 110',
+  'M62 104 L78 62 L122 44 L168 58 L138 96',
+  'M168 58 L214 36 L258 52 L222 92',
+  'M96 122 L112 152 L164 148 L176 118',
+  'M24 132 L40 158',
+  'M258 52 L282 28',
+]
+const SYSTEMS = [
+  [24, 132],
+  [96, 122],
+  [78, 62],
+  [176, 118],
+  [214, 36],
+  [268, 110],
+  [112, 152],
+  [164, 148],
+  [40, 158],
+  [282, 28],
+  [138, 96],
+]
+const STOPS = [
+  [122, 44, INK.line],
+  [258, 52, INK.line],
+  [222, 92, INK.urgent],
+]
 
 const RouteMap = ({ route }) => (
   <svg
-    className="w-map"
+    width="100%"
     viewBox="0 0 300 170"
     role="img"
     aria-label="Map with a planned route from C-J6MT"
   >
-    <g className="w-map-gates">
-      <path d="M24 132 L62 104 L96 122 L138 96 L176 118 L222 92 L268 110" />
-      <path d="M62 104 L78 62 L122 44 L168 58 L138 96" />
-      <path d="M168 58 L214 36 L258 52 L222 92" />
-      <path d="M96 122 L112 152 L164 148 L176 118" />
-      <path d="M24 132 L40 158" />
-      <path d="M258 52 L282 28" />
-    </g>
-    <g className="w-map-systems">
-      <circle cx="24" cy="132" r="3" />
-      <circle cx="96" cy="122" r="3" />
-      <circle cx="78" cy="62" r="3" />
-      <circle cx="176" cy="118" r="3" />
-      <circle cx="214" cy="36" r="3" />
-      <circle cx="268" cy="110" r="3" />
-      <circle cx="112" cy="152" r="3" />
-      <circle cx="164" cy="148" r="3" />
-      <circle cx="40" cy="158" r="3" />
-      <circle cx="282" cy="28" r="3" />
-      <circle cx="138" cy="96" r="3" />
-    </g>
-    <path className="w-map-route" data-on={route} d="M62 104 L122 44 L258 52 L222 92 L62 104" />
-    <g className="w-map-stops" data-on={route}>
-      <rect x="117" y="39" width="10" height="10" />
-      <rect x="253" y="47" width="10" height="10" />
-      <rect className="urgent" x="217" y="87" width="10" height="10" />
-    </g>
-    <circle className="w-map-home" cx="62" cy="104" r="5" />
-    <text className="w-map-name" x="62" y="126" textAnchor="middle">
+    {GATES.map((d) => (
+      <path key={d} d={d} fill="none" stroke={INK.gate} />
+    ))}
+    {SYSTEMS.map(([x, y]) => (
+      <circle key={`${x} ${y}`} cx={x} cy={y} r="3" fill={INK.dot} />
+    ))}
+    {route && (
+      <>
+        <path
+          className="draw"
+          pathLength="1"
+          d="M62 104 L122 44 L258 52 L222 92 L62 104"
+          fill="none"
+          stroke={INK.line}
+          strokeWidth="2"
+        />
+        {STOPS.map(([x, y, fill]) => (
+          <rect key={`${x} ${y}`} x={x - 5} y={y - 5} width="10" height="10" fill={fill} />
+        ))}
+      </>
+    )}
+    <circle cx="62" cy="104" r="5" fill={INK.page} stroke={INK.text} strokeWidth="1.5" />
+    <text x="62" y="126" textAnchor="middle" fontSize="11">
       C-J6MT
     </text>
   </svg>
 )
 
 const Diagram = ({ v }) => (
-  <div className="w-diagram">
-    <div className="w-pair">
-      <Source state={v.rc2} name="RC2" host="rc2.goonfleet.com" what="fuel tasks" />
-      <Source
-        state={v.edencom}
-        name="Edencom Link"
-        host="edencom.link"
-        what="cyno characters (optional)"
-      />
-    </div>
-    <div className="w-pair" aria-hidden="true">
-      <Wire state={v.rc2} label="direct" size="l" />
-      <Wire state={v.edencom} label="direct" size="l" />
-    </div>
+  <div>
+    <Layout cellSpacing="4">
+      <tbody>
+        <tr>
+          <td width="50%" valign="top">
+            <Source state={v.rc2} name="RC2" host="rc2.goonfleet.com" what="fuel tasks" />
+            <Wire state={v.rc2} label="direct" />
+          </td>
+          <td width="50%" valign="top">
+            <Source
+              state={v.edencom}
+              name="Edencom Link"
+              host="edencom.link"
+              what="cyno characters (optional)"
+            />
+            <Wire state={v.edencom} label="direct" />
+          </td>
+        </tr>
+      </tbody>
+    </Layout>
 
-    <div className="w-browser">
-      <div className="w-browser-name">YOUR BROWSER</div>
-      <div className="w-node w-extension" data-state={v.extension}>
-        <span className="w-node-head">
-          <Mark state={v.extension} />
-          <span className="w-node-name">Extension</span>
-        </span>
-        <span className="w-what">the only connection to RC2 and Edencom Link</span>
-        <span className="grow" />
-        <span className="w-host">the Edencom Link token stays here</span>
-      </div>
-      <Wire state={v.message} size="s" />
-      <div className="w-node w-page" data-state={v.page}>
-        <div className="w-page-head">
-          <span className="w-page-name">MISSION CONTROL</span>
-          <span className="w-what">the page</span>
-          <span className="grow" />
-          <span className="w-what">{v.planner}</span>
-        </div>
-        <div className="w-page-body">
-          <div className="w-page-map">
-            <RouteMap route={v.route} />
-          </div>
-          <div className="w-store">
-            <div className="w-host">localStorage</div>
-            {v.store.map((row) => (
-              <div className="w-store-row" data-state={row.state} key={row.key}>
-                <span className="w-store-mark" aria-hidden="true" />
-                <span className="w-store-key">{row.key}</span>
-                <span className="grow" />
-                <span className="w-store-value">{row.value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="w-worker">
-          <Mark state={v.worker} />
-          <span>{v.workerText}</span>
-        </div>
-      </div>
-    </div>
+    <table border="1" cellPadding="8" cellSpacing="0" width="100%">
+      <caption>
+        <b>YOUR BROWSER</b>
+      </caption>
+      <tbody>
+        <tr>
+          <td>
+            <Box state={v.extension}>
+              <tt>{sign(v.extension)}</tt> <b>Extension</b>
+              <br />
+              <small>
+                the only connection to RC2 and Edencom Link
+                <br />
+                <Gray>the Edencom Link token stays here</Gray>
+              </small>
+            </Box>
+            <Wire state={v.message} />
+            <Box state={v.page}>
+              <b>MISSION CONTROL</b> <small>the page · {v.planner}</small>
+              <Layout cellSpacing="4">
+                <tbody>
+                  <tr>
+                    <td width="45%" valign="top">
+                      <RouteMap route={v.route} />
+                    </td>
+                    <td valign="top">
+                      <table border="1" cellPadding="3" cellSpacing="0" width="100%">
+                        <caption>
+                          <tt>localStorage</tt>
+                        </caption>
+                        <tbody>
+                          {v.store.map((row) => (
+                            <tr key={row.key} bgcolor={tone(row.state)}>
+                              <td>
+                                <small>
+                                  <tt>{row.key}</tt>
+                                </small>
+                              </td>
+                              <td align="right" nowrap="nowrap">
+                                <small>{row.value}</small>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
+              </Layout>
+              <small>
+                <tt>{sign(v.worker)}</tt> {v.workerText}
+              </small>
+            </Box>
+          </td>
+        </tr>
+      </tbody>
+    </table>
 
     <Wire state={v.host} up />
-    <div className="w-site" data-state={v.host}>
-      <span className="w-site-host">mc2.edencom.link</span>
-      <span className="w-what">static files</span>
-      <span className="w-site-note">{v.hostNote}</span>
-    </div>
+    <Box state={v.host}>
+      <tt>mc2.edencom.link</tt> <small>static files · {v.hostNote}</small>
+    </Box>
   </div>
 )
 
 const Steps = ({ v, playing, canPlay, onPick, onToggle }) => (
-  <div className="w-steps">
-    <h2>How it works</h2>
-    {v.steps.map((s, i) => (
-      <button
-        type="button"
-        className="w-step"
-        key={s.n}
-        aria-pressed={s.current}
-        onClick={() => onPick(i)}
-      >
-        <span className="w-step-n">{s.n}</span>
-        <span className="w-step-text">
-          <span className="w-step-title">{s.title}</span>
-          <span className="w-step-body">{s.body}</span>
-        </span>
-      </button>
-    ))}
-    <div className="w-controls">
-      <button type="button" className="outline w-play" onClick={onToggle} disabled={!canPlay}>
+  <div>
+    <table border="1" cellPadding="6" cellSpacing="0" width="100%">
+      <tbody>
+        {v.steps.map((s, i) => (
+          <tr key={s.n} bgcolor={s.current ? MARK : undefined}>
+            <td valign="top" align="center">
+              <button type="button" aria-pressed={s.current} onClick={() => onPick(i)}>
+                {s.n}
+              </button>
+            </td>
+            <td>
+              <b>{s.title}</b>
+              <br />
+              <small>{s.body}</small>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p>
+      <button type="button" onClick={onToggle} disabled={!canPlay}>
         {playing ? 'Pause' : 'Play'}
-      </button>
-      <span className="w-count" aria-live="polite">
-        {v.count}
-      </span>
-    </div>
+      </button>{' '}
+      <span aria-live="polite">{v.count}</span>
+    </p>
   </div>
 )
 
 const Welcome = () => {
   const reduced = useSyncExternalStore(subscribeReduced, readReduced, () => false)
+  const narrow = useNarrow()
   const [{ step, playing, picked }, setState] = useState({
     step: 0,
     playing: true,
@@ -192,94 +249,96 @@ const Welcome = () => {
 
   // With reduced motion the page shows all connections until the pilot picks a step.
   const v = view(reduced && !picked ? LAST_STEP : step)
+  const diagram = <Diagram v={v} />
+  const steps = (
+    <Steps
+      v={v}
+      playing={running}
+      canPlay={!reduced}
+      onPick={(i) => setState({ step: i, playing: false, picked: true })}
+      onToggle={() => setState((s) => ({ ...s, playing: !s.playing }))}
+    />
+  )
 
   return (
-    <div className="welcome" data-running={running}>
-      <header className="bar">
-        <div className="brand">
-          <span className="name">Mission Control</span>
-        </div>
-        <span className="grow" />
-        <nav className="w-nav" aria-label="Page">
-          <a href="#how">how it works</a>
-          <a href="#start">start</a>
-          <a href="https://edencom.link">edencom.link</a>
+    <>
+      <header>
+        <h1>Mission Control</h1>
+        <nav aria-label="Page">
+          [ <a href="#how">how it works</a> | <a href="#start">start</a> |{' '}
+          <a href="https://edencom.link">edencom.link</a> ]
         </nav>
+        <hr />
       </header>
 
-      <section className="w-hero">
-        <h1>Fuel missions, planned in your browser.</h1>
+      <section>
+        <h2>Fuel missions, planned in your browser.</h2>
         <p>
           Mission Control reads the GSOL fuel tasks from RC2, and your cyno characters from Edencom
           Link if you connect it. Your browser does all the work. There is no server between you and
           your data.
         </p>
-        <div className="w-actions">
-          <a className="w-button solid" href="#start">
-            Add the extension
-          </a>
-          <a className="w-button" href="/">
-            Open Mission Control
-          </a>
-          <a className="w-quiet" href="/?demo">
-            See the demo
-          </a>
-        </div>
+        <p>
+          <a href="#start">Add the extension</a> | <a href="/">Open Mission Control</a> |{' '}
+          <a href="/?demo">See the demo</a>
+        </p>
       </section>
+      <hr />
 
-      <section id="how" className="w-how" aria-label="How it works">
-        <Diagram v={v} />
-        <Steps
-          v={v}
-          playing={running}
-          canPlay={!reduced}
-          onPick={(i) => setState({ step: i, playing: false, picked: true })}
-          onToggle={() => setState((s) => ({ ...s, playing: !s.playing }))}
-        />
+      <section id="how" aria-label="How it works">
+        <h2>How it works</h2>
+        {narrow ? (
+          <>
+            {diagram}
+            <br />
+            {steps}
+          </>
+        ) : (
+          <Layout cellSpacing="8">
+            <tbody>
+              <tr>
+                <td valign="top" width="58%">
+                  {diagram}
+                </td>
+                <td valign="top">{steps}</td>
+              </tr>
+            </tbody>
+          </Layout>
+        )}
       </section>
+      <hr />
 
-      <section id="start" className="w-start" aria-label="Start">
+      <section id="start" aria-label="Start">
         <h2>Start</h2>
-        <div className="w-cards">
-          <div className="w-card">
-            <span className="w-card-n">1</span>
-            <span className="w-card-title">Add the extension</span>
-            <span className="w-card-text">
-              Chrome only. The extension makes the connections to RC2 and Edencom Link. After you
-              add it, mc2.edencom.link opens Plan and Fly in place of this page.
-            </span>
-            <span className="grow" />
-            <a className="w-button solid" href={EXTENSION_URL}>
-              Add the extension
-            </a>
-          </div>
-          <div className="w-card">
-            <span className="w-card-n">2</span>
-            <span className="w-card-title">Plan a mission</span>
-            <span className="w-card-text">
-              In Plan, select a mission and claim its tasks. In Fly, select the pilot that you fly
-              as, and do the steps one at a time.
-            </span>
-            <span className="grow" />
-            <a className="w-button" href="/">
-              Open Mission Control
-            </a>
-          </div>
-          <div className="w-card">
-            <span className="w-card-n">3</span>
-            <span className="w-card-title">Profit</span>
-          </div>
-        </div>
+        <ol>
+          <li>
+            <b>Add the extension</b>
+            <br />
+            Chrome only. The extension makes the connections to RC2 and Edencom Link. After you add
+            it, mc2.edencom.link opens Plan and Fly in place of this page.
+            <br />
+            <a href={EXTENSION_URL}>Add the extension</a>
+          </li>
+          <li>
+            <b>Plan a mission</b>
+            <br />
+            In Plan, select a mission and claim its tasks. In Fly, select the pilot that you fly as,
+            and do the steps one at a time.
+            <br />
+            <a href="/">Open Mission Control</a>
+          </li>
+          <li>
+            <b>Profit</b>
+          </li>
+        </ol>
       </section>
+      <hr />
 
-      <footer className="w-foot">
-        <span>
-          Mission Control is a part of <a href="https://edencom.link">EDENCOM Link</a>.
-        </span>
-        <span className="grow" />
-        <span>For Goonswarm Federation jump freighter pilots.</span>
-      </footer>
-    </div>
+      <address>
+        Mission Control is a part of <a href="https://edencom.link">EDENCOM Link</a>. For Goonswarm
+        Federation jump freighter pilots.
+      </address>
+    </>
   )
 }
 

@@ -1,20 +1,52 @@
 // The map of the Plan screen: all missions, or one mission. The worker sends
 // the view (positions, gates, region labels); this file only draws it.
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { DAY, URGENT_DAYS } from '../config.js'
 import { fitBox } from '../planner/view.js'
+import { Grid } from './bits.jsx'
+import { INK } from './ink.js'
+import { countParts } from './MissionCard.jsx'
+import { canTransition, transitionName } from './transition.js'
 
 const C = {
-  gate: '#26272c',
-  dot: '#3d3f46',
-  region: '#5d6068',
-  // The color of the mode: Plan or Fly.
-  line: 'var(--route)',
-  text: '#f4f4f5',
-  muted: '#9a9da5',
-  panel: '#1f2024',
-  urgent: '#e3b341',
-  cyno: '#3ecf7e',
+  gate: INK.gate,
+  dot: INK.dot,
+  region: INK.muted,
+  line: INK.line,
+  text: INK.text,
+  muted: INK.muted,
+  panel: INK.page,
+  urgent: INK.urgent,
+  cyno: INK.ok,
+}
+
+// The frame of the map moves from the old box to the new box.
+const TWEEN_MS = 450
+const useTween = (target) => {
+  const [box, setBox] = useState(target)
+  const shown = useRef(target)
+  const key = `${target.x} ${target.y} ${target.w} ${target.h}`
+  useEffect(() => {
+    const from = shown.current
+    if (['x', 'y', 'w', 'h'].every((f) => from[f] === target[f])) return undefined
+    const ms = canTransition() ? TWEEN_MS : 0
+    const start = performance.now()
+    let frame = 0
+    const tick = (time) => {
+      const p = ms === 0 ? 1 : Math.min(1, (time - start) / ms)
+      const ease = 1 - (1 - p) ** 3
+      const at = (f) => from[f] + (target[f] - from[f]) * ease
+      const next = { x: at('x'), y: at('y'), w: at('w'), h: at('h') }
+      shown.current = next
+      setBox(next)
+      if (p < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+    // key holds the four numbers of the target.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return box
 }
 
 const isUrgent = (task, now) =>
@@ -84,7 +116,7 @@ const Tri = ({ at: [x, y], k, urgent = false, hollow = false }) => (
   <path
     d={`M${x} ${y - 5.5 * k}L${x + 5 * k} ${y + 3.5 * k}H${x - 5 * k}Z`}
     fill={hollow ? 'none' : urgent ? C.urgent : C.text}
-    stroke={hollow ? C.muted : '#141517'}
+    stroke={hollow ? C.muted : C.panel}
     strokeWidth={(hollow ? 1.2 : 1) * k}
     strokeDasharray={hollow ? `${2 * k} ${1.6 * k}` : undefined}
     strokeLinejoin="round"
@@ -114,7 +146,7 @@ const Square = ({ at: [x, y], k }) => (
     width={8 * k}
     height={8 * k}
     fill={C.line}
-    stroke="#141517"
+    stroke={C.panel}
     strokeWidth={k}
   />
 )
@@ -126,7 +158,7 @@ const Label = ({ at: [x, y], k, text, strong = false, dx = 10 }) => (
     fill={strong ? C.text : C.muted}
     fontSize={(strong ? 11.5 : 10.5) * k}
     fontWeight={strong ? 700 : 400}
-    stroke="#141517"
+    stroke={C.panel}
     strokeWidth={3 * k}
     paintOrder="stroke"
   >
@@ -146,14 +178,14 @@ const Badge = ({ at: [x, y], k, n, on }) => {
         height={h}
         rx={3 * k}
         fill={on ? C.line : C.panel}
-        stroke={on ? C.line : '#a996f0'}
+        stroke={on ? C.line : C.line}
         strokeWidth={k}
       />
       <text
         x={x}
         y={y - 12.4 * k}
         textAnchor="middle"
-        fill={on ? '#17181a' : C.text}
+        fill={on ? C.panel : C.text}
         fontSize={10.5 * k}
         fontWeight="700"
       >
@@ -198,17 +230,64 @@ function Tasks({ view, mission, tasks, now, k }) {
 }
 
 const Legend = ({ items }) => (
-  <div className="legend">
+  <small>
     {items.map(([mark, label]) => (
       <span key={label}>
         <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
           {mark}
-        </svg>
+        </svg>{' '}
         {label}
+        {'   '}
       </span>
     ))}
-  </div>
+  </small>
 )
+
+// The frame of a map: a table with a border, the drawing, then the legend.
+const Frame = ({ children, legend, controls = null }) => (
+  <section style={{ viewTransitionName: transitionName('part', 'map') }}>
+    <Grid>
+      <tbody>
+        {controls && (
+          <tr>
+            <td>{controls}</td>
+          </tr>
+        )}
+        <tr>
+          <td>{children}</td>
+        </tr>
+        <tr>
+          <td>
+            <Legend items={legend} />
+          </td>
+        </tr>
+      </tbody>
+    </Grid>
+  </section>
+)
+
+// The part of the selected mission that the map shows alone.
+function FocusPick({ mission, focus, onFocus }) {
+  const parts = countParts(mission).filter((c) => c.value > 0)
+  return (
+    <form role="radiogroup" aria-label="Part of the mission on the map">
+      <small>
+        Show:{' '}
+        {[{ part: null, many: 'all' }, ...parts].map((c) => (
+          <label key={c.part ?? 'all'}>
+            <input
+              type="radio"
+              name="focus"
+              checked={focus === c.part}
+              onChange={() => onFocus(c.part)}
+            />
+            {c.many}{' '}
+          </label>
+        ))}
+      </small>
+    </form>
+  )
+}
 
 // The cyno moves: the gates of each cyno character as a green dotted line,
 // and a green star where it lights the cyno.
@@ -297,6 +376,7 @@ export function PlanMap({
   selectedId,
   focus,
   onSelect,
+  onFocus,
 }) {
   const [ref, k] = useScale(view.width)
   const at = (id) => view.systems[id]
@@ -304,10 +384,20 @@ export function PlanMap({
   const dim = focus && selected ? 0.18 : 1
   const order = [...missions].sort((a, b) => (a.id === selectedId) - (b.id === selectedId))
   return (
-    <section className="panel map-panel">
+    <Frame
+      controls={selected && <FocusPick mission={selected} focus={focus} onFocus={onFocus} />}
+      legend={[
+        [LEGEND.home, 'home'],
+        [LEGEND.task, 'task'],
+        [LEGEND.urgent, 'under 4 days'],
+        [LEGEND.unplanned, 'not planned'],
+        [LEGEND.hauler, 'hauler'],
+      ]}
+    >
       <svg
         ref={ref}
-        className="map"
+        width="100%"
+        style={{ display: 'block' }}
         viewBox={`0 0 ${view.width} ${view.height}`}
         role="img"
         aria-label="Map"
@@ -320,7 +410,7 @@ export function PlanMap({
             return (
               <path
                 key={m.id}
-                className="hit"
+                cursor="pointer"
                 d={poly(pts)}
                 fill="none"
                 stroke={C.line}
@@ -373,23 +463,14 @@ export function PlanMap({
           {missions.map((m, i) => {
             const p = at(stopSpan(m)[0] ?? m.stops[0]?.systemId)
             return p ? (
-              <g key={m.id} className="hit" onClick={() => onSelect(m.id)}>
+              <g key={m.id} cursor="pointer" onClick={() => onSelect(m.id)}>
                 <Badge at={p} k={k} n={i + 1} on={m.id === selectedId} />
               </g>
             ) : null
           })}
         </g>
       </svg>
-      <Legend
-        items={[
-          [LEGEND.home, 'home'],
-          [LEGEND.task, 'task'],
-          [LEGEND.urgent, 'under 4 days'],
-          [LEGEND.unplanned, 'not planned'],
-          [LEGEND.hauler, 'hauler'],
-        ]}
-      />
-    </section>
+    </Frame>
   )
 }
 
@@ -454,11 +535,21 @@ function Focus({ view, mission, part, k, tasks, now, names }) {
 // stops and tasks. A place and its step highlight each other (hot).
 // zoom: a list of system ids. The map then shows only the part around them
 // (the "here" view of Fly).
-export function MissionMap({ view, mission, names, tasks, now, hot, onHot, zoom = null }) {
+export function MissionMap({
+  view,
+  mission,
+  names,
+  tasks,
+  now,
+  hot,
+  onHot,
+  zoom = null,
+  controls = null,
+}) {
   const at = (id) => view.systems[id]
   const near = (zoom ?? []).map(at).filter(Boolean)
   const R = 45
-  const box =
+  const target =
     near.length > 0
       ? fitBox(
           near.flatMap(([x, y]) => [
@@ -477,6 +568,7 @@ export function MissionMap({ view, mission, names, tasks, now, hot, onHot, zoom 
           // More margin than the overview: the names of the places need room.
           0.18,
         )
+  const box = useTween(target)
   const [ref, k] = useScale(box.w)
   const arrow = useId().replace(/:/g, '')
   const home = mission.legs[0]?.from
@@ -504,10 +596,28 @@ export function MissionMap({ view, mission, names, tasks, now, hot, onHot, zoom 
     onClick: () => onHot(id),
   })
   return (
-    <section className="panel map-panel">
+    <Frame
+      controls={controls}
+      legend={[
+        [LEGEND.home, 'home'],
+        [LEGEND.midpoint, 'midpoint'],
+        [LEGEND.stop, 'stop'],
+        [LEGEND.task, 'task'],
+        [LEGEND.urgent, 'under 4 days'],
+        [LEGEND.jump, 'jump'],
+        [LEGEND.hauler, 'hauler'],
+        ...(mission.cynos
+          ? [
+              [LEGEND.cyno, 'cyno'],
+              [LEGEND.cynoGates, 'cyno gates'],
+            ]
+          : []),
+      ]}
+    >
       <svg
         ref={ref}
-        className="map"
+        width="100%"
+        style={{ display: 'block' }}
         viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
         role="img"
         aria-label="Map of the mission"
@@ -582,7 +692,7 @@ export function MissionMap({ view, mission, names, tasks, now, hot, onHot, zoom 
         {places.map((p) => (
           <circle
             key={p.id}
-            className="hit"
+            cursor="pointer"
             cx={at(p.id)[0]}
             cy={at(p.id)[1]}
             r={12 * k}
@@ -591,23 +701,6 @@ export function MissionMap({ view, mission, names, tasks, now, hot, onHot, zoom 
           />
         ))}
       </svg>
-      <Legend
-        items={[
-          [LEGEND.home, 'home'],
-          [LEGEND.midpoint, 'midpoint'],
-          [LEGEND.stop, 'stop'],
-          [LEGEND.task, 'task'],
-          [LEGEND.urgent, 'under 4 days'],
-          [LEGEND.jump, 'jump'],
-          [LEGEND.hauler, 'hauler'],
-          ...(mission.cynos
-            ? [
-                [LEGEND.cyno, 'cyno'],
-                [LEGEND.cynoGates, 'cyno gates'],
-              ]
-            : []),
-        ]}
-      />
-    </section>
+    </Frame>
   )
 }

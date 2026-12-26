@@ -17,16 +17,19 @@ import {
   undo,
 } from '../fly/flight.js'
 import { heldBy, pilotChoices } from '../rc2/held.js'
+import { CopyButton, Gray, Green, Grid, Layout, Red } from './bits.jsx'
+import { CynoLine } from './Cyno.jsx'
 import { duration, mainRegion, n } from './format.js'
-import { Copy, Tri, Warn } from './icons.jsx'
+import { MARK } from './ink.js'
 import { KindMarks } from './KindTabs.jsx'
 import { TimeLeft } from './MissionCard.jsx'
-import { CynoLine } from './Cyno.jsx'
-import { Cargo, Marker, dockLine, isUrgent } from './MissionPage.jsx'
+import { Cargo, DoNotUse, FuelLeft, Marker, dockLine, isUrgent } from './MissionPage.jsx'
 import { MissionMap } from './PlanMap.jsx'
 import { RouteBar } from './RouteBar.jsx'
 import { clearFlight, loadFlight, plannerSettings, saveFlight } from './settings.js'
 import { Planning } from './States.jsx'
+import { transitionName, withTransition } from './transition.js'
+import { useNarrow } from './useNarrow.js'
 
 const RC2_TASKS = 'https://rc2.goonfleet.com/tasks/active'
 
@@ -38,122 +41,124 @@ const stamp = () => Date.now()
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 
-function CopyText({ text, label }) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(String(text))
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      setCopied(false)
-    }
-  }
-  return (
-    <button
-      type="button"
-      className={`outline icon copy${copied ? ' on' : ''}`}
-      aria-label={label}
-      title={copied ? 'copied' : label}
-      onClick={copy}
-    >
-      <Copy />
-    </button>
-  )
-}
-
-const Check = () => (
-  <svg className="marker" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-    <circle cx="9" cy="9" r="6.5" fill="none" stroke="var(--ok)" strokeWidth="1.3" />
-    <path d="M6 9.2 8 11.2 12 7" fill="none" stroke="var(--ok)" strokeWidth="1.5" />
-  </svg>
-)
-
 // What is done, in order, with the time of each mark.
 function Done({ entries }) {
   if (entries.length === 0) return null
   return (
-    <ol className="fly-done">
-      {entries.map((e, i) => (
-        <li key={i} className={e.kind === 'trip' || e.kind === 'skip' ? 'nested' : ''}>
-          <Check />
-          <span className={e.kind === 'trip' ? 'task-name' : ''}>{e.label}</span>
-          <span className="grow" />
-          <span className="mono muted small">{clockTime(e.at)}</span>
-        </li>
-      ))}
-    </ol>
+    <table border="0" cellPadding="2" cellSpacing="0" width="100%">
+      <tbody>
+        {entries.map((e, i) => (
+          <tr key={i} className="new">
+            <td width="1" valign="top">
+              <Green>✓</Green>
+            </td>
+            <td>
+              <Gray>
+                <s>
+                  {e.kind === 'trip' || e.kind === 'skip' ? '— ' : ''}
+                  {e.label}
+                </s>
+              </Gray>
+            </td>
+            <td align="right" width="1">
+              <small>
+                <tt>{clockTime(e.at)}</tt>
+              </small>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
+// The step to do now: a table with a border and one cell.
+const Now = ({ id, kicker, children, button, onDone, extra = null }) => (
+  <Grid cellPadding="8" bgcolor={MARK} style={{ viewTransitionName: transitionName('step', id) }}>
+    <tbody>
+      <tr>
+        <td>
+          <small>{kicker}</small>
+          {children}
+          <p>
+            <button type="button" onClick={onDone}>
+              <big>
+                <b>{button}</b>
+              </big>
+            </button>{' '}
+            {extra}
+          </p>
+        </td>
+      </tr>
+    </tbody>
+  </Grid>
+)
+
+const Place = ({ name }) => (
+  <h2>
+    {name} <CopyButton text={name} label="Copy the system name" />
+  </h2>
+)
+
 // Before the load: each cyno character goes to the system of its first cyno.
-function CynosStep({ mission, names, onDone }) {
+function CynosStep({ step, mission, names, onDone }) {
   const title = mission.kind === 'blops-covops' ? 'Covert ops in position' : 'Cynos in position'
   const byCharacter = new Map()
   ;(mission.cynos ?? []).filter(Boolean).forEach((c) => {
     if (!byCharacter.has(c.characterId)) byCharacter.set(c.characterId, c)
   })
   return (
-    <div className="fly-now">
-      <div className="muted small">cynos</div>
-      <h2 className="fly-title">{title}</h2>
-      {[...byCharacter.values()].map((c) => (
-        <div key={c.characterId}>
-          <CynoLine cyno={c} names={names} />
-          <div className="muted small">first cyno in {names[c.path.at(-1)] ?? c.path.at(-1)}</div>
-        </div>
-      ))}
-      <button type="button" className="primary wide" onClick={onDone}>
-        {title}
-      </button>
-    </div>
+    <Now id={step.id} kicker="cynos" button={title} onDone={onDone}>
+      <h2>{title}</h2>
+      <ul>
+        {[...byCharacter.values()].map((c) => (
+          <li key={c.characterId}>
+            <CynoLine cyno={c} names={names} />
+            <small>
+              <Gray>first cyno in {names[c.path.at(-1)] ?? c.path.at(-1)}</Gray>
+            </small>
+          </li>
+        ))}
+      </ul>
+    </Now>
   )
 }
 
 function LoadStep({ step, mission, tasks, names, onDone }) {
   return (
-    <div className="fly-now">
-      <div className="muted small">load</div>
-      <div className="fly-place">
-        <h2>{names[step.systemId] ?? step.systemId}</h2>
-        <CopyText text={names[step.systemId] ?? step.systemId} label="Copy the system name" />
-      </div>
+    <Now id={step.id} kicker="load" button="Loaded" onDone={onDone}>
+      <Place name={names[step.systemId] ?? step.systemId} />
       <Cargo mission={mission} tasks={tasks} />
-      <button type="button" className="primary wide" onClick={onDone}>
-        Loaded
-      </button>
-    </div>
+    </Now>
   )
 }
 
 function JumpStep({ step, cyno, names, onDone }) {
   const dock = step.leg.cyno
   return (
-    <div className="fly-now">
-      <div className="muted small">
-        jump {step.n} of {step.of}
-      </div>
-      <div className="fly-place">
-        <h2>{step.leg.toName}</h2>
-        <CopyText text={step.leg.toName} label="Copy the system name" />
-        <span className="grow" />
-        {step.leg.ly !== null && <span className="mono">{step.leg.ly.toFixed(3)} LY</span>}
-      </div>
+    <Now
+      id={step.id}
+      kicker={`jump ${step.n} of ${step.of}`}
+      button={dock ? 'Docked' : 'Jumped'}
+      onDone={onDone}
+    >
+      <Place name={step.leg.toName} />
+      {step.leg.ly !== null && (
+        <p>
+          <tt>{step.leg.ly.toFixed(3)} LY</tt>
+        </p>
+      )}
       <CynoLine cyno={cyno} names={names} />
       {dock && (
-        <div className="fly-dock">
-          <div>
-            <strong>{dock.name}</strong>
-            <div className="muted small">{dock.type}</div>
-          </div>
-          <span className="grow" />
-          <CopyText text={dock.name} label="Copy the structure name" />
-        </div>
+        <p>
+          <b>{dock.name}</b> <CopyButton text={dock.name} label="Copy the structure name" />
+          <br />
+          <small>
+            <Gray>{dock.type}</Gray>
+          </small>
+        </p>
       )}
-      <button type="button" className="primary wide" onClick={onDone}>
-        {dock ? 'Docked' : 'Jumped'}
-      </button>
-    </div>
+    </Now>
   )
 }
 
@@ -161,172 +166,215 @@ function TripStep({ step, task, names, now, delivered, onDone, onSkip }) {
   const { run } = step
   const blocks = tripShare(task.blocks, step.trip, step.trips)
   const gas = tripShare(task.gas, step.trip, step.trips)
-  const urgent = isUrgent(task, now)
-  const left = task.expires ? Date.parse(task.expires) - now : null
   const amount = `${n(blocks)} fuel blocks${gas > 0 ? ` · ${n(gas)} Magmatic Gas` : ''}`
   return (
-    <div className="fly-now">
-      <div className="muted small">
-        trip {step.trip} of {step.trips} · {run.ship}
-      </div>
-      <div className="fly-dock">
-        <div>
-          <strong className="task-name">{task.name}</strong>
-          <div className="muted small">{task.type}</div>
-        </div>
-        <span className="grow" />
-        <CopyText text={task.name} label="Copy the structure name" />
-      </div>
-      {run.gates > 0 && (
-        <div className="small">
-          {run.path.map((id) => names[id] ?? id).join(' › ')}{' '}
-          <span className="muted">{plural(run.gates, 'gate', 'gates')}</span>
-        </div>
-      )}
-      <div className="fly-amount">
-        <span className="mono strong">{amount}</span>
-        <CopyText text={blocks} label="Copy the quantity" />
-      </div>
-      {task.estimate && <div className="muted small">estimate: RC2 notes have no amount</div>}
+    <Now
+      id={step.id}
+      kicker={`trip ${step.trip} of ${step.trips} · ${run.ship}`}
+      button={step.trips > 1 ? `Trip ${step.trip} done` : 'Fueled'}
+      onDone={onDone}
+      extra={
+        <button type="button" onClick={onSkip}>
+          skip this task
+        </button>
+      }
+    >
+      <h2>
+        {task.name} <CopyButton text={task.name} label="Copy the structure name" />
+      </h2>
+      <p>
+        <small>
+          <Gray>{task.type}</Gray>
+        </small>
+        {run.gates > 0 && (
+          <>
+            <br />
+            <small>
+              {run.path.map((id) => names[id] ?? id).join(' › ')}{' '}
+              <Gray>{plural(run.gates, 'gate', 'gates')}</Gray>
+            </small>
+          </>
+        )}
+      </p>
+      <p>
+        <tt>
+          <b>{amount}</b>
+        </tt>{' '}
+        <CopyButton text={blocks} label="Copy the quantity" />
+        {task.estimate && (
+          <>
+            <br />
+            <small>
+              <Gray>estimate: RC2 notes have no amount</Gray>
+            </small>
+          </>
+        )}
+      </p>
       {step.trips > 1 && (
-        <div
-          className="load-bar"
-          role="img"
-          aria-label={`${n(delivered)} of ${n(task.blocks)} blocks delivered`}
-        >
-          <span style={{ flex: `0 0 ${(delivered / Math.max(1, task.blocks)) * 100}%` }} />
-        </div>
-      )}
-      <div className="small fly-row">
-        {step.trips > 1 && (
-          <span className="muted">
+        <p>
+          <progress
+            max={Math.max(1, task.blocks)}
+            value={delivered}
+            aria-label={`${n(delivered)} of ${n(task.blocks)} blocks delivered`}
+          />{' '}
+          <small>
             {n(delivered)} of {n(task.blocks)} blocks delivered
-          </span>
-        )}
-        <span className="grow" />
-        {left !== null && (
-          <span className={`left${urgent ? ' urgent' : ' muted'}`}>
-            {urgent && <Warn />}out in {duration(left)}
-          </span>
-        )}
-      </div>
-      {task.doNotUse && (
-        <div className="warn small">
-          <Warn /> “do not use” is in the name. Do not dock there.
-        </div>
+          </small>
+        </p>
       )}
-      <button type="button" className="primary wide" onClick={onDone}>
-        {step.trips > 1 ? `Trip ${step.trip} done` : 'Fueled'}
-      </button>
-      <button type="button" className="link small" onClick={onSkip}>
-        skip this task
-      </button>
-    </div>
+      <p>
+        <FuelLeft task={task} now={now} prefix="out in " />
+      </p>
+      {task.doNotUse && <DoNotUse />}
+    </Now>
+  )
+}
+
+// The card of one place of the route: the jump number, the cyno, the dock,
+// the tasks at the dock and the excursions. Rows of a table.
+export function PlaceCard({ index, leg, mission, tasks, names, now, fueled }) {
+  const stop = mission.stops.find((s) => s.systemId === leg.to)
+  const runs = leg.kind === 'stop' ? (stop?.runs ?? []) : []
+  const cyno = mission.cynos?.[index]
+  return (
+    <tbody>
+      <tr>
+        <th align="left" colSpan="2">
+          {leg.toName}
+        </th>
+        <td align="right" nowrap="nowrap">
+          <small>
+            jump {index + 1} of {mission.legs.length}
+          </small>
+        </td>
+      </tr>
+      {cyno !== undefined && (
+        <tr>
+          <td>
+            <small>cyno</small>
+          </td>
+          <td colSpan="2">
+            <CynoLine cyno={cyno} names={names} path={false} />
+          </td>
+        </tr>
+      )}
+      {leg.cyno && (
+        <tr>
+          <td>
+            <small>dock</small>
+          </td>
+          <td colSpan="2">
+            <small>{dockLine(leg.cyno)}</small>
+          </td>
+        </tr>
+      )}
+      {runs.map((run) => {
+        const task = tasks.get(run.taskId)
+        return (
+          <tr key={run.taskId}>
+            <td valign="top">
+              <small>{run.gates > 0 ? 'excursion' : 'fuel'}</small>
+            </td>
+            <td>
+              <small>
+                {run.gates > 0 && `${names[run.path.at(-1)] ?? run.path.at(-1)} » `}
+                <b>{task?.name ?? run.taskId}</b>
+                <br />
+                <Gray>
+                  {[
+                    run.ship,
+                    run.gates > 0 ? plural(run.gates, 'gate', 'gates') : null,
+                    plural(run.trips, 'trip', 'trips'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Gray>
+              </small>
+            </td>
+            <td align="right" valign="top" nowrap="nowrap">
+              <small>
+                {fueled.has(run.taskId) ? (
+                  <Green>fueled</Green>
+                ) : (
+                  <FuelLeft task={task} now={now} />
+                )}
+              </small>
+            </td>
+          </tr>
+        )
+      })}
+      {leg.kind === 'midpoint' && (
+        <tr>
+          <td colSpan="3">
+            <small>
+              <Gray>no task</Gray>
+            </small>
+          </td>
+        </tr>
+      )}
+    </tbody>
   )
 }
 
 // The steps that are not done yet, after the current one: each jump with the
 // tasks at its stop.
-// The card of one place of the route: the jump number, the cyno, the dock,
-// the tasks at the dock and the excursions (canvas board FlyStopNarrow).
-export function PlaceCard({ index, leg, mission, tasks, names, now, fueled }) {
-  const stop = mission.stops.find((s) => s.systemId === leg.to)
-  const runs = leg.kind === 'stop' ? (stop?.runs ?? []) : []
-  const cyno = mission.cynos?.[index]
-  const left = (task) => (task?.expires ? duration(Date.parse(task.expires) - now) : '')
-  return (
-    <>
-      <div className="fly-place">
-        <strong>{leg.toName}</strong>
-        <span className="grow" />
-        <span className="muted small">
-          jump {index + 1} of {mission.legs.length}
-        </span>
-      </div>
-      {cyno !== undefined && (
-        <div className="card-row small">
-          <span className="muted">cyno</span>
-          <CynoLine cyno={cyno} names={names} path={false} />
-        </div>
-      )}
-      {leg.cyno && (
-        <div className="card-row small">
-          <span className="muted">dock</span>
-          <span>{dockLine(leg.cyno)}</span>
-        </div>
-      )}
-      {runs.map((run) => {
-        const task = tasks.get(run.taskId)
-        return (
-          <div key={run.taskId} className="card-row small">
-            <span className="muted">{run.gates > 0 ? 'excursion' : 'fuel'}</span>
-            <span>
-              {run.gates > 0 && `${names[run.path.at(-1)] ?? run.path.at(-1)} » `}
-              <strong>{task?.name ?? run.taskId}</strong>
-              <div className="muted">
-                {[
-                  run.ship,
-                  run.gates > 0 ? plural(run.gates, 'gate', 'gates') : null,
-                  plural(run.trips, 'trip', 'trips'),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </div>
-            </span>
-            <span
-              className={
-                fueled.has(run.taskId) ? 'ok-text' : isUrgent(task, now) ? 'warn' : 'muted'
-              }
-            >
-              {fueled.has(run.taskId) ? 'fueled' : left(task)}
-            </span>
-          </div>
-        )
-      })}
-      {leg.kind === 'midpoint' && <div className="muted small">no task</div>}
-    </>
-  )
-}
-
 function Next({ steps, tasks, now, cynos, names }) {
+  const rows = steps.filter((s) => s.kind === 'jump' || (s.kind === 'trip' && s.trip === 1))
+  if (rows.length === 0) return null
   return (
-    <ol className="fly-next">
-      {steps
-        .filter((s) => s.kind === 'jump' || (s.kind === 'trip' && s.trip === 1))
-        .map((s) =>
+    <Grid>
+      <tbody>
+        {rows.map((s) =>
           s.kind === 'jump' ? (
-            <li key={s.id} className="step">
-              <Marker
-                kind={s.leg.kind === 'stop' ? 'stop' : s.leg.kind === 'home' ? 'home' : 'mid'}
-              />
-              <div className="step-body">
-                <div className="step-head">
-                  <strong>{s.leg.toName}</strong>
-                  <span className="grow" />
-                  {s.leg.ly !== null && (
-                    <span className="mono muted small">{s.leg.ly.toFixed(3)} LY</span>
-                  )}
-                </div>
-                <div className="muted small">{dockLine(s.leg.cyno)}</div>
+            <tr key={s.id} style={{ viewTransitionName: transitionName('step', s.id) }}>
+              <td valign="top" align="center" width="1">
+                <Marker
+                  kind={s.leg.kind === 'stop' ? 'stop' : s.leg.kind === 'home' ? 'home' : 'mid'}
+                />
+              </td>
+              <td>
+                <b>{s.leg.toName}</b>
+                {s.leg.cyno && (
+                  <div>
+                    <small>
+                      <Gray>{dockLine(s.leg.cyno)}</Gray>
+                    </small>
+                  </div>
+                )}
                 <CynoLine cyno={cynos?.[s.n - 1]} names={names} path={false} />
-              </div>
-            </li>
+              </td>
+              <td valign="top" align="right" nowrap="nowrap" width="1">
+                {s.leg.ly !== null && (
+                  <small>
+                    <tt>{s.leg.ly.toFixed(3)} LY</tt>
+                  </small>
+                )}
+              </td>
+            </tr>
           ) : (
-            <li key={s.id} className="step nested">
-              <Tri urgent={isUrgent(tasks[s.taskId], now)} />
-              <div className="step-body">
-                <div className="step-head">
-                  <span className="task-name">{tasks[s.taskId]?.name ?? s.taskId}</span>
-                </div>
-                <div className="muted small">
-                  {s.run.ship} · {plural(s.trips, 'trip', 'trips')}
-                  {s.run.gates > 0 ? ` · ${plural(s.run.gates, 'gate', 'gates')}` : ''}
-                </div>
-              </div>
-            </li>
+            <tr key={s.id} style={{ viewTransitionName: transitionName('step', s.id) }}>
+              <td />
+              <td colSpan="2">
+                {isUrgent(tasks[s.taskId], now) ? (
+                  <Red>
+                    <b>!</b> {tasks[s.taskId]?.name ?? s.taskId}
+                  </Red>
+                ) : (
+                  (tasks[s.taskId]?.name ?? s.taskId)
+                )}
+                <br />
+                <small>
+                  <Gray>
+                    {s.run.ship} · {plural(s.trips, 'trip', 'trips')}
+                    {s.run.gates > 0 ? ` · ${plural(s.run.gates, 'gate', 'gates')}` : ''}
+                  </Gray>
+                </small>
+              </td>
+            </tr>
           ),
         )}
-    </ol>
+      </tbody>
+    </Grid>
   )
 }
 
@@ -334,8 +382,8 @@ function Next({ steps, tasks, now, cynos, names }) {
 // a new name would add that pilot's tasks to the flight.
 function PilotPick({ choices, pilot, locked, onPick }) {
   return (
-    <div className="pilot-pick">
-      <label htmlFor="pilot">Flying as</label>
+    <p>
+      <label htmlFor="pilot">Flying as</label>{' '}
       <select
         id="pilot"
         value={pilot ?? ''}
@@ -349,20 +397,27 @@ function PilotPick({ choices, pilot, locked, onPick }) {
           </option>
         ))}
       </select>
-      {locked && <span className="muted small">End the flight to change the pilot.</span>}
-    </div>
+      {locked && (
+        <>
+          {' '}
+          <small>
+            <Gray>End the flight to change the pilot.</Gray>
+          </small>
+        </>
+      )}
+    </p>
   )
 }
 
 function NoPilot({ pick, nobody }) {
   return (
-    <section className="panel state">
+    <section>
       <h2>Which pilot are you?</h2>
       {nobody ? (
-        <p className="muted">Nobody holds a citadel fuel task in RC2 now.</p>
+        <p>Nobody holds a citadel fuel task in RC2 now.</p>
       ) : (
         <>
-          <p className="muted">Fly shows the citadel fuel tasks that this pilot holds.</p>
+          <p>Fly shows the citadel fuel tasks that this pilot holds.</p>
           {pick}
         </>
       )}
@@ -378,39 +433,40 @@ function Complete({ flight, held, onEnd }) {
   const heldIds = new Set(held.map((t) => t.id))
   const tasks = ids.map((id) => flight.tasks[id]).filter(Boolean)
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h1>Flight complete</h1>
-        <span className="grow" />
-        <span className="muted">{duration(last - flight.startedAt)}</span>
-      </div>
-      <p className="muted">
-        {mainRegion(tasks)} · {plural(fueled.size, 'task', 'tasks')} fueled
+    <section>
+      <h2>Flight complete</h2>
+      <p>
+        {mainRegion(tasks)} · {plural(fueled.size, 'task', 'tasks')} fueled ·{' '}
+        {duration(last - flight.startedAt)}
       </p>
-      <div className="panel-head">
-        <h2>Tasks</h2>
-        <span className="grow" />
+      <h3>Tasks</h3>
+      <Grid>
+        <tbody>
+          {tasks.map((t) => (
+            <tr key={t.id}>
+              <td>{t.name}</td>
+              <td align="right">
+                <small>
+                  {fueled.has(t.id) ? '' : 'skipped · '}
+                  {heldIds.has(t.id) ? 'open in RC2' : 'closed in RC2'}
+                </small>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Grid>
+      <p>
+        Complete or release each task in{' '}
         <a href={RC2_TASKS} target="_blank" rel="noreferrer">
           RC2
         </a>
-      </div>
-      <ul className="fly-result">
-        {tasks.map((t) => (
-          <li key={t.id}>
-            <Tri />
-            <span className="task-name">{t.name}</span>
-            <span className="grow" />
-            <span className="muted small">
-              {fueled.has(t.id) ? '' : 'skipped · '}
-              {heldIds.has(t.id) ? 'open in RC2' : 'closed in RC2'}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="muted small">Complete or release each task in RC2.</p>
-      <button type="button" className="primary wide" onClick={onEnd}>
-        Plan the next mission
-      </button>
+        .
+      </p>
+      <p>
+        <button type="button" onClick={onEnd}>
+          Plan the next mission
+        </button>
+      </p>
     </section>
   )
 }
@@ -426,13 +482,15 @@ export function FlyPage({
   onPilot,
   onEnd,
 }) {
+  const narrow = useNarrow()
   const [flight, setFlightState] = useState(() => (demo ? null : loadFlight()))
-  const [answer, setAnswer] = useState(null)
+  const [answer, setAnswerState] = useState(null)
+  const setAnswer = (next) => withTransition(() => setAnswerState(next))
   const [mapMode, setMapMode] = useState('route')
   const [hot, setHot] = useState(null)
 
   const setFlight = (next) => {
-    setFlightState(next)
+    withTransition(() => setFlightState(next))
     if (demo) return
     if (next) saveFlight(next)
     else clearFlight()
@@ -514,10 +572,10 @@ export function FlyPage({
 
   if (!demo && !pilot)
     return (
-      <div className="single">
+      <>
         {side}
         <NoPilot pick={pick} nobody={choices.length === 0} />
-      </div>
+      </>
     )
 
   // Before the first mark the flight is the plan of the held tasks.
@@ -542,23 +600,26 @@ export function FlyPage({
   if (!shown) {
     if (!demo && held.length === 0)
       return (
-        <div className="single">
+        <>
           {side}
-          <section className="panel state">
+          <section>
             <h2>{pilot} holds no citadel fuel tasks</h2>
-            <p className="muted">
-              Claim a mission in Plan, or claim tasks in RC2. Fly then shows the steps.
-            </p>
+            <p>Claim a mission in Plan, or claim tasks in RC2. Fly then shows the steps.</p>
             {pick}
           </section>
-        </div>
+        </>
       )
-    if (answer?.error) return <div className="single">{`The planner stopped: ${answer.error}`}</div>
+    if (answer?.error)
+      return (
+        <p>
+          <Red>The planner stopped: {answer.error}</Red>
+        </p>
+      )
     return (
-      <div className="single">
+      <>
         {pick}
         <Planning count={held.length || null} />
-      </div>
+      </>
     )
   }
 
@@ -606,146 +667,173 @@ export function FlyPage({
         )
       : 0
 
-  return (
-    <div className="body fly">
-      <div className="col-main">
-        {pick}
-        {!current ? (
-          <Complete flight={{ ...shown, fueled: fueledNow }} held={held} onEnd={end} />
-        ) : (
-          <>
-            <section className="panel fly-head">
-              <div className="mission-title">
-                <h1>{mainRegion([...taskMap.values()])}</h1>
-                <span className="muted">{progressText(fueledNow.length, taskMap.size)}</span>
-              </div>
-              <RouteBar
-                mission={shown.mission}
-                tasks={taskMap}
-                now={now}
-                passed={flightSteps_.filter((s) => s.kind === 'jump' && isDone(shown, s)).length}
-                fueled={new Set(fueledNow)}
-                card={(index, leg) => (
-                  <PlaceCard
-                    index={index}
-                    leg={leg}
-                    mission={shown.mission}
-                    tasks={taskMap}
-                    names={shown.names}
-                    now={now}
-                    fueled={new Set(fueledNow)}
-                  />
-                )}
-              />
-              <div className="fly-row small">
+  const steps_ = (
+    <>
+      {pick}
+      {!current ? (
+        <Complete flight={{ ...shown, fueled: fueledNow }} held={held} onEnd={end} />
+      ) : (
+        <>
+          <section>
+            <h2>{mainRegion([...taskMap.values()])}</h2>
+            <p>
+              {progressText(fueledNow.length, taskMap.size)} ·{' '}
+              <small>
                 <KindMarks kind={shown.mission.kind} />
-                <span className="grow" />
-                <TimeLeft mission={shown.mission} now={now} prefix="next out in " />
-              </div>
-            </section>
-            <section className="panel steps fly-steps">
-              <Done entries={allDone} />
-              <div className="fly-current">
-                {current.kind === 'cynos' ? (
-                  <CynosStep mission={shown.mission} names={shown.names} onDone={done} />
-                ) : current.kind === 'load' ? (
-                  <LoadStep
-                    step={current}
-                    mission={shown.mission}
-                    tasks={taskMap}
-                    names={shown.names}
-                    onDone={done}
-                  />
-                ) : current.kind === 'jump' ? (
-                  <JumpStep
-                    step={current}
-                    cyno={shown.mission.cynos?.[current.n - 1]}
-                    names={shown.names}
-                    onDone={done}
-                  />
-                ) : (
-                  <TripStep
-                    step={current}
-                    task={taskMap.get(current.taskId)}
-                    names={shown.names}
-                    now={now}
-                    delivered={delivered}
-                    onDone={done}
-                    onSkip={skip}
-                  />
-                )}
-                {shown.notLoaded?.includes(current.taskId) && (
-                  <div className="warn small">
-                    <Warn /> Claimed after the load: this fuel is not in the freighter.
-                  </div>
-                )}
-                {allDone.length > 0 && shown.log.length > 0 && (
-                  <button type="button" className="link small" onClick={back}>
-                    undo the last step
-                  </button>
-                )}
-              </div>
-              <Next
-                steps={later}
-                tasks={shown.tasks}
-                now={now}
-                cynos={shown.mission.cynos}
-                names={shown.names}
-              />
-            </section>
-            {others.length > 0 && (
-              <section className="panel">
-                <h2>Not in this flight</h2>
-                <ul className="fly-result">
-                  {others.map((id) => (
-                    <li key={id}>
-                      <Tri hollow />
-                      <span className="task-name">{heldById.get(id)?.name ?? id}</span>
-                      <span className="grow" />
-                      <span className="muted small">{reasons.get(id) ?? 'next flight'}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {flight && (
-              <button type="button" className="link small danger end-flight" onClick={end}>
-                end the flight
-              </button>
-            )}
-          </>
-        )}
-      </div>
-      <div className="col-side sticky">
-        {side}
-        {shown.view && (
-          <div className="fly-map">
-            <div className="map-modes" role="group" aria-label="Map frame">
-              {['route', 'here'].map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={mapMode === mode ? 'on' : ''}
-                  aria-pressed={mapMode === mode}
-                  onClick={() => setMapMode(mode)}
-                >
-                  {mode}
-                </button>
-              ))}
-            </div>
-            <MissionMap
-              view={shown.view}
+              </small>{' '}
+              <TimeLeft mission={shown.mission} now={now} prefix="next out in " />
+            </p>
+            <RouteBar
               mission={shown.mission}
-              names={shown.names}
               tasks={taskMap}
               now={now}
-              hot={hot ?? here}
-              onHot={setHot}
-              zoom={mapMode === 'here' && current ? zoom : null}
+              passed={flightSteps_.filter((s) => s.kind === 'jump' && isDone(shown, s)).length}
+              fueled={new Set(fueledNow)}
+              card={(index, leg) => (
+                <PlaceCard
+                  index={index}
+                  leg={leg}
+                  mission={shown.mission}
+                  tasks={taskMap}
+                  names={shown.names}
+                  now={now}
+                  fueled={new Set(fueledNow)}
+                />
+              )}
             />
-          </div>
-        )}
-      </div>
-    </div>
+          </section>
+          <hr />
+          <section>
+            <Done entries={allDone} />
+            {current.kind === 'cynos' ? (
+              <CynosStep step={current} mission={shown.mission} names={shown.names} onDone={done} />
+            ) : current.kind === 'load' ? (
+              <LoadStep
+                step={current}
+                mission={shown.mission}
+                tasks={taskMap}
+                names={shown.names}
+                onDone={done}
+              />
+            ) : current.kind === 'jump' ? (
+              <JumpStep
+                step={current}
+                cyno={shown.mission.cynos?.[current.n - 1]}
+                names={shown.names}
+                onDone={done}
+              />
+            ) : (
+              <TripStep
+                step={current}
+                task={taskMap.get(current.taskId)}
+                names={shown.names}
+                now={now}
+                delivered={delivered}
+                onDone={done}
+                onSkip={skip}
+              />
+            )}
+            {shown.notLoaded?.includes(current.taskId) && (
+              <p>
+                <small>
+                  <Red>
+                    <b>!</b> Claimed after the load: this fuel is not in the freighter.
+                  </Red>
+                </small>
+              </p>
+            )}
+            {allDone.length > 0 && shown.log.length > 0 && (
+              <p>
+                <button type="button" onClick={back}>
+                  undo the last step
+                </button>
+              </p>
+            )}
+            <Next
+              steps={later}
+              tasks={shown.tasks}
+              now={now}
+              cynos={shown.mission.cynos}
+              names={shown.names}
+            />
+          </section>
+          {others.length > 0 && (
+            <section>
+              <h3>Not in this flight</h3>
+              <ul>
+                {others.map((id) => (
+                  <li key={id}>
+                    {heldById.get(id)?.name ?? id}{' '}
+                    <small>
+                      <Gray>{reasons.get(id) ?? 'next flight'}</Gray>
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {flight && (
+            <p>
+              <button type="button" onClick={end}>
+                End the flight
+              </button>
+            </p>
+          )}
+        </>
+      )}
+    </>
+  )
+  const map = (
+    <>
+      {side}
+      {shown.view && (
+        <MissionMap
+          view={shown.view}
+          mission={shown.mission}
+          names={shown.names}
+          tasks={taskMap}
+          now={now}
+          hot={hot ?? here}
+          onHot={setHot}
+          zoom={mapMode === 'here' && current ? zoom : null}
+          controls={
+            <form role="radiogroup" aria-label="Map frame">
+              <small>
+                Map:{' '}
+                {['route', 'here'].map((mode) => (
+                  <label key={mode}>
+                    <input
+                      type="radio"
+                      name="map-frame"
+                      checked={mapMode === mode}
+                      onChange={() => setMapMode(mode)}
+                    />
+                    {mode}{' '}
+                  </label>
+                ))}
+              </small>
+            </form>
+          }
+        />
+      )}
+    </>
+  )
+  // Narrow, beside EVE: the step first, the map after it.
+  return narrow ? (
+    <>
+      {steps_}
+      {map}
+    </>
+  ) : (
+    <Layout cellSpacing="8">
+      <tbody>
+        <tr>
+          <td valign="top" width="40%">
+            {steps_}
+          </td>
+          <td valign="top">{map}</td>
+        </tr>
+      </tbody>
+    </Layout>
   )
 }

@@ -1,79 +1,67 @@
 import { map } from 'ramda'
-import { FlyMark, PlanMark, Refresh } from './icons.jsx'
+import { Gray, Green, Red } from './bits.jsx'
+import { transitionName } from './transition.js'
 
-// The two modes of the site. Each mode has its color.
+// The two modes of the site.
 const MODES = [
-  { id: 'plan', href: '#/', label: 'Plan', Icon: PlanMark },
-  { id: 'fly', href: '#/fly', label: 'Fly', Icon: FlyMark },
+  { id: 'plan', href: '#/', label: 'Plan' },
+  { id: 'fly', href: '#/fly', label: 'Fly' },
 ]
 
 // The main switch: Plan or Fly. Fly shows the count of the held tasks.
 export function ModeSwitch({ mode, heldCount }) {
   return (
-    <nav className="modes" aria-label="Mode">
+    <nav aria-label="Mode">
+      [{' '}
       {map(
-        ({ id, href, label, Icon }) => (
-          <a
-            key={id}
-            href={href}
-            className={`mode mode-${id}${mode === id ? ' on' : ''}`}
-            aria-current={mode === id ? 'page' : undefined}
-          >
-            <Icon />
-            {label}
-            {id === 'fly' && heldCount > 0 && <span className="mode-count">{heldCount}</span>}
-          </a>
+        ({ id, href, label }) => (
+          <span key={id}>
+            {id !== MODES[0].id && ' | '}
+            {mode === id ? <b aria-current="page">{label}</b> : <a href={href}>{label}</a>}
+            {id === 'fly' && heldCount > 0 && ` (${heldCount})`}
+          </span>
         ),
         MODES,
-      )}
+      )}{' '}
+      ]
     </nav>
   )
 }
 
+const TONES = { ok: Green, bad: Red, old: Red, off: Gray }
+
 export function Connections({ marks }) {
   return (
-    <span className="conns" role="status" aria-label="Connections">
-      {marks.map((m) => (
-        <span key={m.key} className={`conn ${m.tone}`}>
-          <span className="dot" aria-hidden="true" />
-          {m.text}
-        </span>
-      ))}
+    <span role="status" aria-label="Connections">
+      {marks.map((m, i) => {
+        const Tone = TONES[m.tone] ?? Gray
+        return (
+          <span key={m.key}>
+            {i > 0 && ' · '}
+            <Tone>{m.text}</Tone>
+          </span>
+        )
+      })}
     </span>
   )
 }
 
 export function Header({ mode, heldCount, marks, busy, onRefresh, settingsOpen, onSettings }) {
   return (
-    <header className="bar">
-      <span className="name">Mission Control</span>
+    <header style={{ viewTransitionName: transitionName('part', 'header') }}>
+      <h1>Mission Control</h1>
       <ModeSwitch mode={mode} heldCount={heldCount} />
-      <div className="bar-right">
-        <Connections marks={marks} />
-        <button
-          type="button"
-          className="outline icon"
-          aria-label="Refresh"
-          onClick={onRefresh}
-          disabled={busy}
-        >
-          <Refresh />
-        </button>
-      </div>
-      <div className="bar-links">
+      <p>
+        <Connections marks={marks} />{' '}
+        <button type="button" onClick={onRefresh} disabled={busy}>
+          Refresh
+        </button>{' '}
+        <button type="button" onClick={onSettings} aria-expanded={settingsOpen}>
+          {settingsOpen ? 'Close the settings' : 'Settings'}
+        </button>{' '}
         <a href="/welcome/">how it works</a>
-        <button
-          type="button"
-          className="link"
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect()
-            onSettings({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
-          }}
-          aria-expanded={settingsOpen}
-        >
-          settings
-        </button>
-      </div>
+      </p>
+      <hr />
     </header>
   )
 }

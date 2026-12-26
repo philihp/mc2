@@ -1,10 +1,9 @@
-import { useState } from 'react'
-import { Refresh, Tri } from './icons.jsx'
+import { Gray, Red } from './bits.jsx'
 
 const RC2 = 'https://rc2.goonfleet.com/'
 
 const State = ({ title, children }) => (
-  <section className="panel state">
+  <section>
     <h2>{title}</h2>
     {children}
   </section>
@@ -19,51 +18,57 @@ export const InstallHelp = ({ onRetry }) => (
       </li>
       <li>Click Load unpacked and select the folder.</li>
     </ol>
-    <div className="row">
-      <button type="button" className="outline" onClick={onRetry}>
+    <p>
+      <button type="button" onClick={onRetry}>
         Try again
       </button>
-    </div>
+    </p>
   </State>
 )
 
 export const LoginHelp = ({ onRetry }) => (
   <State title="Log in to RC2">
-    <div className="row">
-      <a className="button primary" href={RC2} target="_blank" rel="noreferrer noopener">
-        Open RC2 ↗
-      </a>
-      <button type="button" className="outline" onClick={onRetry}>
+    <p>
+      <a href={RC2} target="_blank" rel="noreferrer noopener">
+        Open RC2
+      </a>{' '}
+      <button type="button" onClick={onRetry}>
         Retry
       </button>
-    </div>
+    </p>
   </State>
 )
 
 export const Rc2Error = ({ error, onRetry }) => (
   <State title="RC2 did not answer">
-    <p className="error mono">{error}</p>
-    <div className="row">
-      <button type="button" className="outline" onClick={onRetry}>
+    <p>
+      <Red>
+        <tt>{error}</tt>
+      </Red>
+    </p>
+    <p>
+      <button type="button" onClick={onRetry}>
         Retry
       </button>
-    </div>
+    </p>
   </State>
 )
 
 export const NoTasks = ({ onRetry }) => (
   <State title="No open fuel tasks">
-    <div className="row">
-      <button type="button" className="outline" onClick={onRetry}>
-        <Refresh /> Refresh
+    <p>
+      <button type="button" onClick={onRetry}>
+        Refresh
       </button>
-    </div>
+    </p>
   </State>
 )
 
 export const Planning = ({ count }) => (
   <State title={count ? `Planning ${count} tasks` : 'Planning'}>
-    <div className="busy" />
+    <p>
+      <progress aria-label="Planning" />
+    </p>
   </State>
 )
 
@@ -82,38 +87,35 @@ function UnplannedRow({ u, tasks }) {
   const t = tasks.get(u.taskId)
   return (
     <li>
-      <span className="unplanned-name">
-        <Tri hollow />
-        <strong>{t?.name ?? u.taskId}</strong>
-      </span>
-      <span className="muted small">{t ? `${t.type} · ${t.region}` : ''}</span>
-      <span className="grow" />
-      <span className="muted small">{WHY[u.reason] ?? u.reason}</span>
+      <b>{t?.name ?? u.taskId}</b>{' '}
+      <small>
+        <Gray>{t ? `${t.type} · ${t.region} · ` : ''}</Gray>
+        {WHY[u.reason] ?? u.reason}
+      </small>
     </li>
   )
 }
 
-function Folded({ reason, list, tasks }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <li>
-        <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {list.length} tasks
-        </button>
-        <span className="grow" />
-        <span className="muted small">{WHY[reason] ?? reason}</span>
-      </li>
-      {open && list.map((u) => <UnplannedRow key={u.taskId} u={u} tasks={tasks} />)}
-    </>
-  )
-}
+const Folded = ({ reason, list, tasks }) => (
+  <li>
+    <details>
+      <summary>
+        {list.length} tasks: {WHY[reason] ?? reason}
+      </summary>
+      <ul>
+        {list.map((u) => (
+          <UnplannedRow key={u.taskId} u={u} tasks={tasks} />
+        ))}
+      </ul>
+    </details>
+  </li>
+)
 
 export function Unplanned({ unplanned, tasks }) {
   if (unplanned.length === 0) return null
   const reasons = [...new Set(unplanned.map((u) => u.reason))]
   return (
-    <section className="panel unplanned">
+    <section>
       <h2>Not planned</h2>
       <ul>
         {reasons.map((reason) => {

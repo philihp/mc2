@@ -11,6 +11,7 @@ import {
 } from '../rc2/client.js'
 import { assignedTasks, heldBy } from '../rc2/held.js'
 import { dockSystems, openTasks } from '../rc2/tasks.js'
+import { Gray, Grid, Layout, Red } from './bits.jsx'
 import { characterMark, connectionMarks } from './connections.js'
 import { FlyPage } from './FlyPage.jsx'
 import { Header } from './Header.jsx'
@@ -34,6 +35,8 @@ import {
   saveSnapshot,
 } from './settings.js'
 import { InstallHelp, LoginHelp, NoTasks, Planning, Rc2Error, Unplanned } from './States.jsx'
+import { routeKind, withTransition } from './transition.js'
+import { useNarrow } from './useNarrow.js'
 
 const DEMO = new URLSearchParams(globalThis.location?.search ?? '').has('demo')
 const PLANNED_KINDS = KINDS.filter((k) => k.planned).map((k) => k.id)
@@ -92,25 +95,42 @@ const routeFromHash = () => {
   const match = /^#\/mission\/([\w-]+)$/.exec(hash)
   return { mode: 'plan', mission: match ? match[1] : null }
 }
+// Each change of the address is a transition. A link can set the direction
+// of the next one (the previous and the next mission).
 const useRoute = () => {
   const [route, setRoute] = useState(routeFromHash)
+  const shown = useRef(null)
+  const hint = useRef(null)
   useEffect(() => {
-    const onHash = () => setRoute(routeFromHash())
+    shown.current = routeFromHash()
+    const onHash = () => {
+      const from = shown.current
+      const next = routeFromHash()
+      const direction = hint.current
+      hint.current = null
+      // The same place: no transition.
+      if (from.mode === next.mode && from.mission === next.mission) return
+      shown.current = next
+      withTransition(() => setRoute(next), routeKind(from, next, direction))
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   const go = useCallback((id) => {
     window.location.hash = id ? `/mission/${id}` : ''
   }, [])
-  return [route, go]
+  const setHint = useCallback((direction) => {
+    hint.current = direction
+  }, [])
+  return [route, go, setHint]
 }
 
 export default function App() {
   const [settings, setSettings] = useState(loadSettings)
-  // null, or { origin: the centre of the settings button, closing }.
-  const [settingsState, setSettingsState] = useState(null)
-  const showSettings = settingsState !== null && !settingsState.closing
-  const closeSettings = () => setSettingsState((v) => (v ? { ...v, closing: true } : v))
+  const [showSettings, setShowSettings] = useState(false)
+  const toggleSettings = () =>
+    withTransition(() => setShowSettings((v) => !v), showSettings ? 'up' : 'down')
+  const narrow = useNarrow()
   const [data, setData] = useState(() => (DEMO ? null : loadSnapshot()))
   const [conn, setConn] = useState({ status: 'loading' })
   const [lastAnswer, setLastAnswer] = useState(false)
@@ -120,7 +140,7 @@ export default function App() {
   const [selected, setSelected] = useState(null)
   // A count of the selected mission that shows its part on the map.
   const [focus, setFocus] = useState(null)
-  const [route, openMission] = useRoute()
+  const [route, openMission, hintRoute] = useRoute()
   const openId = route.mission
   const runPlanner = useWorker()
   const clock = useClock(30000)
@@ -149,8 +169,10 @@ export default function App() {
       errors,
     }
     saveCharacters(next)
-    setCharacters(next)
-    setCharConn({ status: 'ok' })
+    withTransition(() => {
+      setCharacters(next)
+      setCharConn({ status: 'ok' })
+    })
   }, [settings.extensionId, source])
 
   useEffect(() => {
@@ -168,7 +190,7 @@ export default function App() {
     if (!answer.ok) {
       const status =
         answer.status === NO_EXTENSION ? 'no-extension' : answer.status === 401 ? 'login' : 'error'
-      return setConn({ status, code: answer.status, error: answer.error })
+      return withTransition(() => setConn({ status, code: answer.status, error: answer.error }))
     }
     const now = Date.now()
     const snapshot = {
@@ -179,8 +201,10 @@ export default function App() {
       warning: answer.data.metenoxError ? 'Magmatic Gas amounts are estimates' : null,
     }
     saveSnapshot(snapshot)
-    setData(snapshot)
-    setConn({ status: 'ok' })
+    withTransition(() => {
+      setData(snapshot)
+      setConn({ status: 'ok' })
+    })
   }, [settings.extensionId])
 
   // Read RC2 when the page opens and when the extension ID changes. Until the
@@ -216,11 +240,15 @@ export default function App() {
             now: data.fetchedAt,
           })
           if (!live) return
-          setPlans((p) => {
-            const next = { ...(p.key === planKey ? p : { key: planKey }), [k]: answer }
-            if (!data.demo) savePlans(next)
-            return next
-          })
+          const store = () =>
+            setPlans((p) => {
+              const next = { ...(p.key === planKey ? p : { key: planKey }), [k]: answer }
+              if (!data.demo) savePlans(next)
+              return next
+            })
+          // Only the kind on the screen changes the screen.
+          if (k === kind) withTransition(store)
+          else store()
         }),
       Promise.resolve(),
     )
@@ -252,20 +280,24 @@ export default function App() {
 
   const removeAll = () => {
     removeStored()
-    setPlans({})
-    setCharacters(null)
-    setData(null)
-    setSettings(loadSettings())
+    withTransition(() => {
+      setPlans({})
+      setCharacters(null)
+      setData(null)
+      setSettings(loadSettings())
+    })
     refresh()
   }
 
+  // One click can ask two times (the row and its radio button).
+  const asked = useRef(null)
   const select = (id) => {
-    if (id !== selectedId) setFocus(null)
-    setSelected(id)
-  }
-  const focusPart = (missionId, part) => {
-    setSelected(missionId)
-    setFocus(part)
+    if (id === selectedId || id === asked.current) return
+    asked.current = id
+    withTransition(() => {
+      setFocus(null)
+      setSelected(id)
+    })
   }
 
   const problem =
@@ -276,11 +308,6 @@ export default function App() {
     ) : conn.status === 'error' ? (
       <Rc2Error error={conn.error} onRetry={refresh} />
     ) : null
-
-  const open = (id) => {
-    setSelected(id)
-    openMission(id)
-  }
 
   const held = DEMO ? null : heldBy(data?.assigned ?? [], settings.pilot)
 
@@ -295,16 +322,15 @@ export default function App() {
           characters={cynos}
           now={clock}
           side={problem}
-          onPilot={(pilot) => update({ ...settings, pilot })}
+          onPilot={(pilot) => withTransition(() => update({ ...settings, pilot }))}
           onEnd={() => {
             window.location.hash = ''
             refresh()
           }}
         />
       )
-    if (!data) return <div className="single">{problem ?? <Planning />}</div>
-    if (!data.demo && data.tasks.length === 0)
-      return <div className="single">{problem ?? <NoTasks onRetry={refresh} />}</div>
+    if (!data) return problem ?? <Planning />
+    if (!data.demo && data.tasks.length === 0) return problem ?? <NoTasks onRetry={refresh} />
     if (current?.result && openIndex >= 0)
       return (
         <MissionPage
@@ -323,90 +349,113 @@ export default function App() {
             openMission(null)
             refresh()
           }}
-          onBack={() => openMission(null)}
-          onGo={(i) => open(missions[i].id)}
+          onHint={hintRoute}
         />
       )
     const { result, names, view } = current ?? {}
-    // The mission list of the selected kind. The tabs stay while a kind plans.
+    // The mission list of the selected kind. The kinds stay while a kind plans.
     const list = !current ? (
       <Planning count={data.demo ? null : data.tasks.length} />
     ) : current.error ? (
       <Rc2Error error={`The planner stopped: ${current.error}`} onRetry={refresh} />
     ) : (
       <>
-        <div className="list-head">
-          <h1>
-            <span className="mode-num">{missions.length}</span>{' '}
-            {missions.length === 1 ? 'mission' : 'missions'}
-          </h1>
-          <span className="muted">
-            {tasks.size} tasks · {result.unplanned.length} not planned
-          </span>
-        </div>
-        {!result.provenOptimal && (
-          <p className="muted small note">The search stopped at its limit.</p>
+        <h2>
+          {missions.length} {missions.length === 1 ? 'mission' : 'missions'}
+        </h2>
+        <p>
+          {tasks.size} tasks · {result.unplanned.length} not planned
+          {!result.provenOptimal && (
+            <>
+              <br />
+              <small>
+                <Gray>The search stopped at its limit.</Gray>
+              </small>
+            </>
+          )}
+          {data.warning && (
+            <>
+              <br />
+              <small>
+                <Red>{data.warning}</Red>
+              </small>
+            </>
+          )}
+        </p>
+        {missions.length > 0 && (
+          <Grid>
+            {missions.map((m, i) => (
+              <MissionCard
+                key={m.id}
+                mission={m}
+                index={i}
+                tasks={tasks}
+                now={clock}
+                selected={m.id === selectedId}
+                onSelect={select}
+              />
+            ))}
+          </Grid>
         )}
-        {data.warning && <p className="warn small note">{data.warning}</p>}
-        <div className="cards">
-          {missions.map((m, i) => (
-            <MissionCard
-              key={m.id}
-              mission={m}
-              index={i}
-              tasks={tasks}
-              now={clock}
-              selected={m.id === selectedId}
-              focus={focus}
-              onSelect={select}
-              onFocus={focusPart}
-              onOpen={open}
-            />
-          ))}
-        </div>
       </>
     )
-    return (
-      <div className="body">
-        <div className="col-main">
-          <KindTabs
-            kind={kind}
-            counts={missionCounts(plans, planKey)}
-            onChange={(k) => update({ ...settings, kind: k })}
+    const main = (
+      <>
+        <KindTabs
+          kind={kind}
+          counts={missionCounts(plans, planKey)}
+          onChange={(k) => withTransition(() => update({ ...settings, kind: k }))}
+        />
+        {list}
+      </>
+    )
+    const side = (
+      <>
+        {problem}
+        {result && view && (
+          <PlanMap
+            view={view}
+            missions={missions}
+            names={names}
+            tasks={tasks}
+            now={clock}
+            home={result.home}
+            unplanned={result.unplanned}
+            selectedId={selectedId}
+            focus={focus}
+            onSelect={select}
+            onFocus={setFocus}
           />
-          <div
-            className="kind-panel"
-            id="kind-panel"
-            role="tabpanel"
-            aria-labelledby={`kind-${kind}`}
-          >
-            {list}
-          </div>
-        </div>
-        <div className="col-side">
-          {problem}
-          {result && view && (
-            <PlanMap
-              view={view}
-              missions={missions}
-              names={names}
-              tasks={tasks}
-              now={clock}
-              home={result.home}
-              unplanned={result.unplanned}
-              selectedId={selectedId}
-              focus={focus}
-              onSelect={select}
-            />
-          )}
-          {result && <Unplanned unplanned={result.unplanned} tasks={tasks} />}
-        </div>
-      </div>
+        )}
+      </>
+    )
+    const rest = result && <Unplanned unplanned={result.unplanned} tasks={tasks} />
+    // Narrow, beside EVE: the map comes first, in one column.
+    return narrow ? (
+      <>
+        {side}
+        {main}
+        {rest}
+      </>
+    ) : (
+      <Layout cellSpacing="8">
+        <tbody>
+          <tr>
+            <td valign="top" width="40%">
+              {main}
+            </td>
+            <td valign="top">
+              {side}
+              {rest}
+            </td>
+          </tr>
+        </tbody>
+      </Layout>
     )
   })()
 
   return (
-    <div className="app" data-mode={route.mode}>
+    <>
       <Header
         mode={route.mode}
         heldCount={held?.length ?? null}
@@ -420,21 +469,14 @@ export default function App() {
           refreshCharacters()
         }}
         settingsOpen={showSettings}
-        onSettings={(origin) =>
-          settingsState && !settingsState.closing
-            ? closeSettings()
-            : setSettingsState({ origin, closing: false })
-        }
+        onSettings={toggleSettings}
       />
 
-      {settingsState && (
+      {showSettings && (
         <SettingsPanel
-          origin={settingsState.origin}
-          closing={settingsState.closing}
-          onClosed={() => setSettingsState(null)}
           settings={settings}
           onChange={update}
-          onClose={closeSettings}
+          onClose={toggleSettings}
           onRemoveStored={removeAll}
           characters={DEMO ? null : characters}
           charConn={charConn}
@@ -449,15 +491,17 @@ export default function App() {
             },
             disconnectEdencom: async () => {
               await disconnectEdencom(settings.extensionId)
-              setCharacters(null)
-              saveCharacters(null)
-              setCharConn({ status: 'idle' })
+              withTransition(() => {
+                setCharacters(null)
+                saveCharacters(null)
+                setCharConn({ status: 'idle' })
+              })
             },
           }}
         />
       )}
 
       {content}
-    </div>
+    </>
   )
 }

@@ -1,198 +1,228 @@
 import { useState } from 'react'
 import { DAY, FREIGHTER_HOLD, URGENT_DAYS, kindById } from '../config.js'
 import { cargoLists, cargoText } from '../planner/cargo.js'
+import { CopyButton, Gray, Green, Grid, Layout, Red } from './bits.jsx'
+import { CynoLine } from './Cyno.jsx'
 import { duration, mainRegion, n } from './format.js'
-import { Chevron, Copy, Tri, Warn } from './icons.jsx'
+import { INK, MARK } from './ink.js'
 import { Counts, TimeLeft } from './MissionCard.jsx'
 import { MissionMap } from './PlanMap.jsx'
-import { CynoLine } from './Cyno.jsx'
 import { RouteBar } from './RouteBar.jsx'
+import { transitionName, withTransition } from './transition.js'
+import { useNarrow } from './useNarrow.js'
 
 export const isUrgent = (t, now) =>
   Boolean(t?.expires) && Date.parse(t.expires) - now < URGENT_DAYS * DAY
 
+// The mark of a place, the same as on the map.
 export const Marker = ({ kind }) => (
-  <svg className="marker" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
     {kind === 'home' ? (
       <>
-        <circle cx="9" cy="9" r="6.5" fill="#1f2024" stroke="#f4f4f5" strokeWidth="1.6" />
-        <circle cx="9" cy="9" r="2.4" fill="#f4f4f5" />
+        <circle cx="9" cy="9" r="6.5" fill={INK.page} stroke={INK.text} strokeWidth="1.6" />
+        <circle cx="9" cy="9" r="2.4" fill={INK.text} />
       </>
     ) : kind === 'stop' ? (
-      <rect x="4.5" y="4.5" width="9" height="9" fill="var(--route)" />
+      <rect x="4.5" y="4.5" width="9" height="9" fill={INK.line} />
     ) : (
-      <path d="M9 2.5 15.5 9 9 15.5 2.5 9Z" fill="none" stroke="var(--route)" strokeWidth="1.6" />
+      <path d="M9 2.5 15.5 9 9 15.5 2.5 9Z" fill="none" stroke={INK.line} strokeWidth="1.6" />
     )}
   </svg>
 )
 
 export const dockLine = (structure) => (structure ? `${structure.name} · ${structure.type}` : null)
 
+// The fuel time that a task has left: red when it is urgent.
+export const FuelLeft = ({ task, now, prefix = '' }) => {
+  if (!task?.expires) return null
+  const text = `${prefix}${duration(Date.parse(task.expires) - now)}`
+  return isUrgent(task, now) ? (
+    <Red>
+      <b>! {text}</b>
+    </Red>
+  ) : (
+    <Gray>{text}</Gray>
+  )
+}
+
+export const DoNotUse = () => (
+  <div>
+    <small>
+      <Red>
+        <b>!</b> “do not use” is in the name. Do not dock there.
+      </Red>
+    </small>
+  </div>
+)
+
 function TaskBox({ run, task, names, now, onClaimOne }) {
-  const urgent = isUrgent(task, now)
-  const left = task.expires ? Date.parse(task.expires) - now : null
   return (
-    <div className="task">
-      <div className="task-head">
-        <Tri urgent={urgent} />
-        <strong className="task-name">{task.name}</strong>
-        <span className="grow" />
-        {left !== null && (
-          <span className={`left${urgent ? ' urgent' : ' muted'}`}>
-            {urgent && <Warn />}
-            {duration(left)}
-          </span>
-        )}
-      </div>
-      <div className="muted small">
-        {task.type} · {run.ship} · {run.trips} {run.trips === 1 ? 'trip' : 'trips'}
-      </div>
+    <li>
+      <b>{task.name}</b> <FuelLeft task={task} now={now} />
+      <br />
+      <small>
+        <Gray>
+          {task.type} · {run.ship} · {run.trips} {run.trips === 1 ? 'trip' : 'trips'}
+        </Gray>
+      </small>
       {run.gates > 0 && (
-        <div className="small">
-          <span className="muted">
-            {run.gates} {run.gates === 1 ? 'gate' : 'gates'}:{' '}
-          </span>
-          {run.path.map((id) => names[id] ?? id).join(' › ')}
-        </div>
+        <>
+          <br />
+          <small>
+            <Gray>
+              {run.gates} {run.gates === 1 ? 'gate' : 'gates'}:{' '}
+            </Gray>
+            {run.path.map((id) => names[id] ?? id).join(' › ')}
+          </small>
+        </>
       )}
-      <div className="mono">
+      <br />
+      <tt>
         {n(task.blocks)} blocks{task.gas > 0 ? ` · ${n(task.gas)} gas` : ''}
-      </div>
-      {task.doNotUse && (
-        <div className="warn small">
-          <Warn /> “do not use” is in the name. Do not dock there.
-        </div>
-      )}
+      </tt>
+      {task.doNotUse && <DoNotUse />}
       {onClaimOne && (
         <div>
-          <button type="button" className="link small" onClick={() => onClaimOne(run.taskId)}>
+          <button type="button" onClick={() => onClaimOne(run.taskId)}>
             claim only this task
           </button>
         </div>
       )}
-    </div>
+    </li>
   )
 }
+
+// One row of the table of the steps: the mark, the place, the light-years.
+const StepRow = ({ kind, name, ly, hot, onHot, id, children }) => (
+  <tr
+    bgcolor={hot ? MARK : undefined}
+    onMouseEnter={onHot && (() => onHot(id))}
+    onMouseLeave={onHot && (() => onHot(null))}
+  >
+    <td valign="top" align="center" width="1">
+      <Marker kind={kind} />
+    </td>
+    <td valign="top">
+      <b>{name}</b>
+      {children}
+    </td>
+    <td valign="top" align="right" nowrap="nowrap" width="1">
+      {ly != null && (
+        <small>
+          <tt>{ly.toFixed(3)} LY</tt>
+        </small>
+      )}
+    </td>
+  </tr>
+)
+
+const Dock = ({ structure }) =>
+  structure ? (
+    <div>
+      <small>
+        <Gray>{dockLine(structure)}</Gray>
+      </small>
+    </div>
+  ) : null
 
 function Steps({ mission, tasks, docks, names, now, hot, onHot, onClaimOne }) {
   const home = mission.legs[0]?.from
   const jumps = mission.steps.filter((s) => s.type === 'jump')
   return (
-    <section className="panel steps">
+    <section>
       <h2>Steps</h2>
-      <ol>
-        <li
-          className={`step${hot === home ? ' hot' : ''}`}
-          onMouseEnter={() => onHot(home)}
-          onMouseLeave={() => onHot(null)}
-        >
-          <Marker kind="home" />
-          <div className="step-body">
-            <div className="step-head">
-              <strong>{names[home] ?? home}</strong>
-            </div>
-            <div className="muted small">{dockLine(docks.get(home)?.[0])}</div>
-          </div>
-        </li>
-        {jumps.map((step, i) => {
-          const stop =
-            step.kind === 'stop' ? mission.stops.find((s) => s.systemId === step.to) : null
-          return (
-            <li
-              key={i}
-              className={`step ${step.kind}${hot === step.to ? ' hot' : ''}`}
-              onMouseEnter={() => onHot(step.to)}
-              onMouseLeave={() => onHot(null)}
-            >
-              <Marker
+      <Grid>
+        <tbody>
+          <StepRow
+            kind="home"
+            name={names[home] ?? home}
+            id={home}
+            hot={hot === home}
+            onHot={onHot}
+          >
+            <Dock structure={docks.get(home)?.[0]} />
+          </StepRow>
+          {jumps.map((step, i) => {
+            const stop =
+              step.kind === 'stop' ? mission.stops.find((s) => s.systemId === step.to) : null
+            return (
+              <StepRow
+                key={i}
                 kind={step.kind === 'midpoint' || step.kind === 'return' ? 'mid' : step.kind}
-              />
-              <div className="step-body">
-                <div className="step-head">
-                  <strong>{step.toName}</strong>
-                  <span className="grow" />
-                  {step.ly !== null && (
-                    <span className="mono muted small">{step.ly.toFixed(3)} LY</span>
-                  )}
-                </div>
-                <div className="muted small">{dockLine(step.cyno)}</div>
+                name={step.toName}
+                ly={step.ly}
+                id={step.to}
+                hot={hot === step.to}
+                onHot={onHot}
+              >
+                <Dock structure={step.cyno} />
                 <CynoLine cyno={mission.cynos?.[i]} names={names} />
-                {stop?.runs.map((run) => (
-                  <TaskBox
-                    key={run.taskId}
-                    run={run}
-                    task={tasks.get(run.taskId)}
-                    names={names}
-                    now={now}
-                    onClaimOne={onClaimOne}
-                  />
-                ))}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
+                {stop && (
+                  <ul>
+                    {stop.runs.map((run) => (
+                      <TaskBox
+                        key={run.taskId}
+                        run={run}
+                        task={tasks.get(run.taskId)}
+                        names={names}
+                        now={now}
+                        onClaimOne={onClaimOne}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </StepRow>
+            )
+          })}
+        </tbody>
+      </Grid>
     </section>
-  )
-}
-
-function CopyButton({ list }) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(cargoText(list))
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
-    }
-  }
-  return (
-    <button type="button" className="outline small" onClick={copy}>
-      <Copy />
-      {copied ? 'copied' : 'copy'}
-    </button>
   )
 }
 
 function CargoTable({ list, title, hold }) {
   return (
-    <div className="cargo-list">
+    <>
       {title && (
-        <div className="panel-head">
-          <h3>{title}</h3>
-          <span className="grow" />
-          <CopyButton list={list} />
-        </div>
+        <h3>
+          {title} <CopyButton text={() => cargoText(list)} label="Copy the cargo list" />
+        </h3>
       )}
-      <table>
+      <Grid>
         <thead>
           <tr>
-            <th>item</th>
-            <th className="num">quantity</th>
-            <th className="num">m³</th>
+            <th align="left">item</th>
+            <th align="right">quantity</th>
+            <th align="right">m³</th>
           </tr>
         </thead>
         <tbody>
           {list.items.map((x) => (
             <tr key={x.item}>
               <td>{x.item}</td>
-              <td className="num">{n(x.quantity)}</td>
-              <td className="num">{n(x.m3)}</td>
+              <td align="right">
+                <tt>{n(x.quantity)}</tt>
+              </td>
+              <td align="right">
+                <tt>{n(x.m3)}</tt>
+              </td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr>
-            <td className="muted">of {n(hold)} m³</td>
-            <td />
-            <td className="num">
-              <b>{n(list.m3)}</b>
+            <td colSpan="2">
+              <Gray>of {n(hold)} m³</Gray>
+            </td>
+            <td align="right">
+              <tt>
+                <b>{n(list.m3)}</b>
+              </tt>
             </td>
           </tr>
         </tfoot>
-      </table>
-    </div>
+      </Grid>
+    </>
   )
 }
 
@@ -203,13 +233,20 @@ export function Cargo({ mission, tasks }) {
   const lists = cargoLists(mission, { hold, packed: kind?.packed !== false })
   const estimate = mission.tasks.some((id) => tasks.get(id)?.estimate)
   return (
-    <section className="panel cargo">
-      <div className="panel-head">
-        <h2>Cargo</h2>
-        {estimate && <span className="muted small">estimate</span>}
-        <span className="grow" />
-        {lists.length === 1 && !deluge && <CopyButton list={lists[0]} />}
-      </div>
+    <section>
+      <h2>
+        Cargo{' '}
+        {lists.length === 1 && !deluge && (
+          <CopyButton text={() => cargoText(lists[0])} label="Copy the cargo list" />
+        )}
+      </h2>
+      {estimate && (
+        <p>
+          <small>
+            <Gray>estimate</Gray>
+          </small>
+        </p>
+      )}
       {lists.map((list, i) => (
         <CargoTable
           key={i}
@@ -222,34 +259,18 @@ export function Cargo({ mission, tasks }) {
   )
 }
 
-function Load({ mission, tasks, now }) {
+function Load({ mission }) {
   return (
-    <div className="load">
-      <div
-        className="load-bar"
-        role="img"
+    <p>
+      <meter
+        min="0"
+        max={mission.capacity}
+        value={mission.m3}
         aria-label={`${n(mission.m3)} of ${n(mission.capacity)} cubic metres`}
-      >
-        {mission.tasks.map((id) => {
-          const t = tasks.get(id)
-          return (
-            <span
-              key={id}
-              className={isUrgent(t, now) ? 'urgent' : ''}
-              style={{ flex: `0 0 ${((t?.m3 ?? 0) / mission.capacity) * 100}%` }}
-            />
-          )
-        })}
-      </div>
-      <div className="load-text">
-        <span>
-          <span className="mono strong">{n(mission.m3)}</span> of {n(mission.capacity)} m³ ·{' '}
-          {Math.round((mission.m3 / mission.capacity) * 100)}%
-        </span>
-        <span className="grow" />
-        <span>{mission.haulerGates} hauler gates</span>
-      </div>
-    </div>
+      />{' '}
+      <tt>{n(mission.m3)}</tt> of {n(mission.capacity)} m³ ·{' '}
+      {Math.round((mission.m3 / mission.capacity) * 100)}% · {mission.haulerGates} hauler gates
+    </p>
   )
 }
 
@@ -261,53 +282,43 @@ function Claim({ mission, tasks, claim, onRun, onPlanAgain, disabled }) {
   const nameOf = (id) => tasks.get(id)?.name ?? String(id)
   if (claim.status === 'waiting')
     return (
-      <div className="claim-note">
-        <Warn />
-        Confirm the claim in the extension window.
-      </div>
+      <p>
+        <progress aria-label="Waiting for the extension" /> Confirm the claim in the extension
+        window.
+      </p>
     )
   if (claim.status === 'done') {
     const claimed = claim.results.filter((r) => r.ok).length
     return (
-      <div className="claim-result">
+      <>
         <ul>
           {claim.results.map((r) => (
             <li key={r.id}>
-              <Tri urgent={false} />
-              <span className="task-name">{nameOf(r.id)}</span>
-              <span className="grow" />
-              {r.ok ? (
-                <span className="ok-text">claimed</span>
-              ) : (
-                <span className="bad-text">not claimed · {r.error}</span>
-              )}
+              {nameOf(r.id)}: {r.ok ? <Green>claimed</Green> : <Red>not claimed · {r.error}</Red>}
             </li>
           ))}
         </ul>
-        <div className="claim-buttons">
-          <span className="muted small">{plural(claimed, 'task', 'tasks')} claimed</span>
-          <span className="grow" />
-          <button type="button" className="outline" onClick={onPlanAgain}>
+        <p>
+          {plural(claimed, 'task', 'tasks')} claimed{' '}
+          <button type="button" onClick={onPlanAgain}>
             Plan again
           </button>
-        </div>
-      </div>
+        </p>
+      </>
     )
   }
   return (
-    <>
+    <p>
       {claim.status === 'failed' && (
-        <div className="bad-text small">The claim did not go: {claim.error}</div>
+        <>
+          <Red>The claim did not go: {claim.error}</Red>
+          <br />
+        </>
       )}
-      <button
-        type="button"
-        className="primary wide"
-        disabled={disabled}
-        onClick={() => onRun(mission.tasks)}
-      >
+      <button type="button" disabled={disabled} onClick={() => onRun(mission.tasks)}>
         Claim {plural(mission.tasks.length, 'task', 'tasks')}
       </button>
-    </>
+    </p>
   )
 }
 
@@ -323,13 +334,14 @@ export function MissionPage({
   canClaim,
   onClaim,
   onPlanAgain,
-  onBack,
-  onGo,
+  onHint,
 }) {
   const mission = missions[index]
   const list = mission.tasks.map((id) => tasks.get(id)).filter(Boolean)
+  const narrow = useNarrow()
   const [hot, setHot] = useState(null)
-  const [claim, setClaim] = useState({ status: 'idle' })
+  const [claim, setClaimState] = useState({ status: 'idle' })
+  const setClaim = (next) => withTransition(() => setClaimState(next))
   const run = async (ids) => {
     setClaim({ status: 'waiting' })
     const answer = await onClaim(ids)
@@ -337,81 +349,92 @@ export function MissionPage({
     // 499: the pilot closed the window or clicked Cancel.
     setClaim(answer.status === 499 ? { status: 'idle' } : { status: 'failed', error: answer.error })
   }
-  return (
-    <div className="body mission-body">
-      <div className="col-main mission-page">
-        <nav className="mission-nav">
-          <button type="button" className="link" onClick={onBack}>
-            <Chevron left />
-            {missions.length} missions
-          </button>
-          <button
-            type="button"
-            className="outline icon"
-            aria-label="Previous mission"
-            disabled={index === 0}
-            onClick={() => onGo(index - 1)}
-          >
-            <Chevron left />
-          </button>
-          <span className="muted">
-            {index + 1} of {missions.length}
-          </span>
-          <button
-            type="button"
-            className="outline icon"
-            aria-label="Next mission"
-            disabled={index === missions.length - 1}
-            onClick={() => onGo(index + 1)}
-          >
-            <Chevron />
-          </button>
-        </nav>
-        <section className="panel summary-card">
-          <div className="card-head">
-            <span className="badge on big">{index + 1}</span>
-            <h1 className="area">{mainRegion(list)}</h1>
-            <span className="grow" />
-            <TimeLeft mission={mission} now={now} prefix="first out in " />
-          </div>
-          <RouteBar mission={mission} tasks={tasks} now={now} />
+  const link = (i, label, hint) =>
+    missions[i] ? (
+      <a href={`#/mission/${missions[i].id}`} onClick={() => onHint(hint)}>
+        {label}
+      </a>
+    ) : (
+      <Gray>{label}</Gray>
+    )
+  const summary = (
+    <>
+      <nav>
+        <a href="#/">« {missions.length} missions</a> | {link(index - 1, 'previous', 'back')} |{' '}
+        {index + 1} of {missions.length} | {link(index + 1, 'next', 'forward')}
+      </nav>
+      <div style={{ viewTransitionName: transitionName('mission', mission.id) }}>
+        <h2>
+          {index + 1}. {mainRegion(list)}
+        </h2>
+        <p>
+          <TimeLeft mission={mission} now={now} prefix="first out in " />
+        </p>
+        <RouteBar mission={mission} tasks={tasks} now={now} />
+        <p>
           <Counts mission={mission} />
-          <Load mission={mission} tasks={tasks} now={now} />
-          <Claim
-            mission={mission}
-            tasks={tasks}
-            claim={claim}
-            onRun={run}
-            onPlanAgain={onPlanAgain}
-            disabled={!canClaim}
-          />
-        </section>
-        <Steps
+        </p>
+      </div>
+      <Load mission={mission} />
+      <Claim
+        mission={mission}
+        tasks={tasks}
+        claim={claim}
+        onRun={run}
+        onPlanAgain={onPlanAgain}
+        disabled={!canClaim}
+      />
+    </>
+  )
+  const steps = (
+    <>
+      <Steps
+        mission={mission}
+        tasks={tasks}
+        docks={docks}
+        names={names}
+        now={now}
+        hot={hot}
+        onHot={setHot}
+        onClaimOne={canClaim && claim.status !== 'waiting' ? (id) => run([id]) : null}
+      />
+      <Cargo mission={mission} tasks={tasks} />
+    </>
+  )
+  const map = (
+    <>
+      {side}
+      {view && (
+        <MissionMap
+          view={view}
           mission={mission}
-          tasks={tasks}
-          docks={docks}
           names={names}
+          tasks={tasks}
           now={now}
           hot={hot}
           onHot={setHot}
-          onClaimOne={canClaim && claim.status !== 'waiting' ? (id) => run([id]) : null}
         />
-        <Cargo mission={mission} tasks={tasks} />
-      </div>
-      <div className="col-side sticky">
-        {side}
-        {view && (
-          <MissionMap
-            view={view}
-            mission={mission}
-            names={names}
-            tasks={tasks}
-            now={now}
-            hot={hot}
-            onHot={setHot}
-          />
-        )}
-      </div>
-    </div>
+      )}
+    </>
+  )
+  // Narrow, beside EVE: the summary, the map, then the steps.
+  return narrow ? (
+    <>
+      {summary}
+      {map}
+      {steps}
+    </>
+  ) : (
+    <Layout cellSpacing="8">
+      <tbody>
+        <tr>
+          <td valign="top" width="40%">
+            {summary}
+            {steps}
+          </td>
+          <td valign="top">{map}</td>
+        </tr>
+      </tbody>
+    </Layout>
   )
 }
