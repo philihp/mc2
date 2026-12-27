@@ -6,7 +6,7 @@ import { evaluator, plan, prepare, sortMissions } from '../src/planner/plan.js'
 import { fuelCapacity, haulerHolds } from '../src/config.js'
 import { dockSystems, openTasks } from '../src/rc2/tasks.js'
 import { citadelRow, gridMap, lineMap } from './fixtures/synthetic.js'
-import { rng, scenario } from '../src/demo/scenario.js'
+import { demoClaim, demoTasks, rng, scenario } from '../src/demo/scenario.js'
 
 const now = Date.parse('2026-01-10T12:00:00Z')
 const real = loadMap(JSON.parse(readFileSync(new URL('../data/map.json', import.meta.url))))
@@ -341,4 +341,18 @@ test('a jump freighter mission flies Torrent trips of 90,000 m³', () => {
   })
   const [run] = result.missions[0].stops.flatMap((s) => s.runs)
   assert.deepEqual([run.ship, run.trips], ['Torrent', 2])
+})
+
+test('the demo: Plan leaves out the claimed tasks, Fly plans them, and a claim claims each task', () => {
+  const all = [{ id: 1 }, { id: 2 }, { id: 3 }]
+  assert.deepEqual(demoTasks(all, { claimed: [2] }), [{ id: 1 }, { id: 3 }])
+  assert.deepEqual(demoTasks(all, {}), all)
+  assert.deepEqual(demoTasks(all, { fly: true, tasks: [{ id: 2 }], claimed: [2] }), [{ id: 2 }])
+  assert.deepEqual(demoClaim([1, 3]), {
+    ok: true,
+    data: [
+      { id: 1, ok: true },
+      { id: 3, ok: true },
+    ],
+  })
 })

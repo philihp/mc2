@@ -473,6 +473,7 @@ function Complete({ flight, held, onEnd }) {
 
 export function FlyPage({
   demo,
+  demoHeld,
   data,
   settings,
   runPlanner,
@@ -498,8 +499,8 @@ export function FlyPage({
 
   const pilot = settings.pilot ?? null
   const held = useMemo(
-    () => (demo ? (answer?.tasks ?? []) : heldBy(data?.assigned ?? [], pilot)),
-    [demo, answer, data, pilot],
+    () => (demo ? demoHeld : heldBy(data?.assigned ?? [], pilot)),
+    [demo, demoHeld, data, pilot],
   )
   const choices = pilotChoices(data?.assigned ?? [], pilot)
   const pick = demo ? null : (
@@ -542,7 +543,7 @@ export function FlyPage({
   ])
   useEffect(() => {
     if (!planInput || (!demo && !data)) return undefined
-    if (!demo && planInput.tasks.length === 0) return undefined
+    if (planInput.tasks.length === 0) return undefined
     let live = true
     runPlanner({
       fly: true,
@@ -600,13 +601,19 @@ export function FlyPage({
   const shown = flight ?? (draft ? { ...draft, view: answer.view } : null)
 
   if (!shown) {
-    if (!demo && held.length === 0)
+    if (held.length === 0)
       return (
         <>
           {side}
           <section>
-            <h2>{pilot} holds no citadel fuel tasks</h2>
-            <p>Claim a mission in Plan, or claim tasks in RC2. Fly then shows the steps.</p>
+            <h2>
+              {pilot ?? 'You'} hold{pilot ? 's' : ''} no citadel fuel tasks
+            </h2>
+            <p>
+              {demo
+                ? 'Claim a mission in Plan. Fly then shows the steps.'
+                : 'Claim a mission in Plan, or claim tasks in RC2. Fly then shows the steps.'}
+            </p>
             {pick}
           </section>
         </>

@@ -5,7 +5,7 @@ import { loadMap, systemIdByName } from '../planner/map.js'
 import { plan } from '../planner/plan.js'
 import { mapView, planSystems } from '../planner/view.js'
 import { withCynos } from '../cyno/apply.js'
-import { demoCharacters, scenario } from '../demo/scenario.js'
+import { demoCharacters, demoTasks, scenario } from '../demo/scenario.js'
 
 const m = loadMap(raw)
 
@@ -40,15 +40,11 @@ const flyPlan = ({ tasks, dockSystems, settings, now, start }) => {
   return away ? { ...result, missions: result.missions.map(endAtHome), home } : result
 }
 
-// Demo mode plans an invented scenario. It never uses RC2 data. In Fly, the
-// pilot of the demo holds the tasks of the first mission.
+// Demo mode plans an invented scenario. It never uses RC2 data. Plan leaves
+// out the tasks that the pilot of the demo claimed; Fly plans those tasks.
 const demoInput = (data) => {
   const input = scenario(m, { seed: 7, taskCount: 34, now: data.now })
-  if (!data.fly) return input
-  const first = plan({ ...input, map: m, settings: data.settings, now: data.now }).missions[0]
-  const held = new Set(first?.tasks ?? [])
-  const skip = new Set(data.done ?? [])
-  return { ...input, tasks: input.tasks.filter((t) => held.has(t.id) && !skip.has(t.id)) }
+  return { ...input, tasks: demoTasks(input.tasks, data) }
 }
 
 self.onmessage = ({ data }) => {
