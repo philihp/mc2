@@ -1,13 +1,13 @@
 # Mission Control
 
 Mission Control plans refueling missions for jump freighter pilots who fuel alliance
-infrastructure. It reads the open citadel fuel tasks from RC2, groups them, and shows missions with steps and a cargo list.
+infrastructure. It reads the open citadel fuel tasks from Central Command, groups them, and shows missions with steps and a cargo list.
 
-The site is static. It keeps the settings and the last RC2 read in the browser (`localStorage`). No data goes to a server.
+The site is static. It keeps the settings and the last Central Command read in the browser (`localStorage`). No data goes to a server.
 
 The root page (`/`) shows the home page until the extension is installed, and then the Plan and Fly
 modes. It finds the extension with an operation that the extension refuses
-(`src/ui/presence.js`), so the check reads no RC2 data. `?demo` always opens the app, and the home
+(`src/ui/presence.js`), so the check reads no Central Command data. `?demo` always opens the app, and the home
 page stays at `/welcome/`.
 
 ## Look
@@ -20,16 +20,16 @@ A narrow window gets one column from `src/ui/useNarrow.js`, not from CSS.
 
 ## Parts
 
-| Folder            | Contents                                                          |
-| ----------------- | ----------------------------------------------------------------- |
-| `extension/`      | Chrome extension (Manifest V3). It reads RC2 with your RC2 login. |
-| `extension/fp.js` | The Ramda combinators that the extension is written in            |
-| `src/rc2/`        | Client for the extension, and conversion of RC2 rows to tasks     |
-| `src/planner/`    | Pure planning functions: map, distances, gate search, the planner |
-| `src/ui/`         | The site (Vite and React). The planner runs in a Web Worker.      |
-| `src/demo/`       | An invented scenario for `?demo` and the tests. No RC2 data.      |
-| `data/`           | `map.json`: systems, positions and gates                          |
-| `test/`           | `node:test` tests with invented fixtures only                     |
+| Folder            | Contents                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| `extension/`      | Chrome extension (Manifest V3). It reads Central Command with your Central Command login. |
+| `extension/fp.js` | The Ramda combinators that the extension is written in                                    |
+| `src/rc2/`        | Client for the extension, and conversion of Central Command rows to tasks                 |
+| `src/planner/`    | Pure planning functions: map, distances, gate search, the planner                         |
+| `src/ui/`         | The site (Vite and React). The planner runs in a Web Worker.                              |
+| `src/demo/`       | An invented scenario for `?demo` and the tests. No Central Command data.                  |
+| `data/`           | `map.json`: systems, positions and gates                                                  |
+| `test/`           | `node:test` tests with invented fixtures only                                             |
 
 All fuel amounts and volumes are in `src/config.js`.
 
@@ -47,7 +47,7 @@ pnpm dev
    in the manifest keeps it the same on each computer). On localhost the site uses this ID. The
    Chrome Web Store version has the ID `cklaifblfiabbfkmnpkpmoalaeilpbpo`, which mc2.edencom.link
    uses.
-2. Log in to RC2 in the same Chrome profile.
+2. Log in to Central Command in the same Chrome profile.
 3. Open the address that `pnpm dev` shows.
 
 Open `/?demo` to see the site with invented data and no extension.
@@ -92,7 +92,7 @@ reads `/api/character/status` with that session cookie. Without a session, click
 "Connect Edencom Link": that opens
 `https://edencom.link/account/connect/mission-control` in a window of the
 extension, and the extension keeps the token and reads with it.
-The site gets only the data, which can be up to 6 hours old. No RC2 data goes to
+The site gets only the data, which can be up to 6 hours old. No Central Command data goes to
 Edencom Link.
 
 For each jump, the planner selects the character that can be in the
@@ -126,10 +126,9 @@ the site (the app and `/welcome/`). After the first visit the app starts with
 no server. Each build has a new cache name, so a new version replaces the kept
 files on the next visit. The worker answers only requests to the site itself
 and keeps no data. Before other pilots use the site, get the approval of the
-RC2 administrators.
+Central Command administrators.
 
 ## Rules
 
-- Do not commit, log or screenshot RC2 data. Use invented names and ids in fixtures.
+- Do not commit, log or screenshot Central Command data. Use invented names and ids in fixtures.
 - The extension accepts only named operations. It is not a general proxy.
-- Do not call `/api/tasks/archived`. It is very large and slow.

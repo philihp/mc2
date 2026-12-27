@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Plans refueling missions for jump freighter pilots from the open RC2 citadel fuel tasks.",
+  "description": "Plans refueling missions for jump freighter pilots from the open Central Command citadel fuel tasks.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
