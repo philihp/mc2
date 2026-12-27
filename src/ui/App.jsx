@@ -12,7 +12,7 @@ import {
 import { assignedTasks, heldBy } from '../rc2/held.js'
 import { dockSystems, openTasks } from '../rc2/tasks.js'
 import { Gray, Grid, Layout, Red } from './bits.jsx'
-import { characterMark, connectionMarks } from './connections.js'
+import { characterMark, connectionMarks, syncing } from './connections.js'
 import { FlyPage } from './FlyPage.jsx'
 import { Header } from './Header.jsx'
 import { missionCounts } from './kinds.js'
@@ -479,7 +479,7 @@ export default function App() {
           ...connectionMarks({ conn, data, clock, demo: DEMO, lastAnswer }),
           characterMark({ source, charConn, characters, clock, demo: DEMO }),
         ].filter(Boolean)}
-        busy={conn.status === 'loading'}
+        sync={syncing({ conn, charConn, demo: DEMO })}
         onRefresh={() => {
           refresh()
           refreshCharacters()
