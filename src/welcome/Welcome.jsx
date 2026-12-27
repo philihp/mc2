@@ -75,9 +75,9 @@ const SYSTEMS = [
   [138, 96],
 ]
 const STOPS = [
-  [122, 44, INK.line],
-  [258, 52, INK.line],
-  [222, 92, INK.urgent],
+  [122, 44, 'line'],
+  [258, 52, 'line'],
+  [222, 92, 'urgent'],
 ]
 
 const RouteMap = ({ route }) => (
@@ -103,13 +103,13 @@ const RouteMap = ({ route }) => (
           stroke={INK.line}
           strokeWidth="2"
         />
-        {STOPS.map(([x, y, fill]) => (
-          <rect key={`${x} ${y}`} x={x - 5} y={y - 5} width="10" height="10" fill={fill} />
+        {STOPS.map(([x, y, ink]) => (
+          <rect key={`${x} ${y}`} x={x - 5} y={y - 5} width="10" height="10" fill={INK[ink]} />
         ))}
       </>
     )}
     <circle cx="62" cy="104" r="5" fill={INK.page} stroke={INK.text} strokeWidth="1.5" />
-    <text x="62" y="126" textAnchor="middle" fontSize="11">
+    <text x="62" y="126" textAnchor="middle" fontSize="11" fill={INK.text}>
       C-J6MT
     </text>
   </svg>

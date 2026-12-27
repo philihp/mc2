@@ -1,11 +1,18 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Welcome from './Welcome.jsx'
+import { useScheme } from '../ui/ink.js'
 import '../ui/motion.css'
+
+// The page renders again when the system color scheme changes.
+const Root = () => {
+  useScheme()
+  return <Welcome />
+}
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <Welcome />
+    <Root />
   </StrictMode>,
 )
 
