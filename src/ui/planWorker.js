@@ -40,8 +40,8 @@ const flyPlan = ({ tasks, dockSystems, settings, now, start }) => {
   return away ? { ...result, missions: result.missions.map(endAtHome), home } : result
 }
 
-// Demo mode plans an invented scenario. It never uses RC2 data. Plan leaves
-// out the tasks that the pilot of the demo claimed; Fly plans those tasks.
+// Demo mode plans an invented scenario. It never uses RC2 data. Fly plans the
+// tasks of the first mission.
 const demoInput = (data) => {
   const input = scenario(m, { seed: 7, taskCount: 34, now: data.now })
   return { ...input, tasks: demoTasks(input.tasks, data) }

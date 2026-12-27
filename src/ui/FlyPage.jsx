@@ -606,14 +606,8 @@ export function FlyPage({
         <>
           {side}
           <section>
-            <h2>
-              {pilot ?? 'You'} hold{pilot ? 's' : ''} no citadel fuel tasks
-            </h2>
-            <p>
-              {demo
-                ? 'Claim a mission in Plan. Fly then shows the steps.'
-                : 'Claim a mission in Plan, or claim tasks in RC2. Fly then shows the steps.'}
-            </p>
+            <h2>{pilot} holds no citadel fuel tasks</h2>
+            <p>Claim a mission in Plan, or claim tasks in RC2. Fly then shows the steps.</p>
             {pick}
           </section>
         </>
