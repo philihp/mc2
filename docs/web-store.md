@@ -33,8 +33,12 @@ and no analytics. Your data stays in your browser.
 **Graphics:**
 
 - Icon: `extension/icons/icon-128.png`
-- Screenshot (1280 × 800): take one of https://mc2.edencom.link/?demo (it uses
-  invented data). Never use a screenshot with real RC2 data.
+- Screenshots (1280 × 800): `store-assets/screenshot-1280x800.png` (Plan) and
+  `store-assets/screenshot-fly-1280x800.png` (Fly). Take new ones of
+  https://mc2.edencom.link/?demo (it uses invented data). Never use a
+  screenshot with real RC2 data.
+- Small promo tile (440 × 280): `store-assets/promo-440x280.png`, rendered
+  from `store-assets/promo.svg`.
 
 ## Privacy practices
 
