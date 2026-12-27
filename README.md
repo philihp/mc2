@@ -1,7 +1,7 @@
 # Mission Control
 
-Mission Control plans refueling missions for Goonswarm jump freighter pilots. It reads the open
-GSOL citadel fuel tasks from RC2, groups them, and shows missions with steps and a cargo list.
+Mission Control plans refueling missions for jump freighter pilots who fuel alliance
+infrastructure. It reads the open citadel fuel tasks from RC2, groups them, and shows missions with steps and a cargo list.
 
 The site is static. It keeps the settings and the last RC2 read in the browser (`localStorage`). No data goes to a server.
 
@@ -126,7 +126,7 @@ the site (the app and `/welcome/`). After the first visit the app starts with
 no server. Each build has a new cache name, so a new version replaces the kept
 files on the next visit. The worker answers only requests to the site itself
 and keeps no data. Before other pilots use the site, get the approval of the
-GSOL or RC2 administrators.
+RC2 administrators.
 
 ## Rules
 
