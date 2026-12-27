@@ -19,4 +19,6 @@ export default [
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
+  // The extension has no React. Its Ramda `useWith` is not a hook.
+  { files: ['extension/**/*.js'], rules: { 'react-hooks/rules-of-hooks': 'off' } },
 ]
