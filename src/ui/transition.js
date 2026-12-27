@@ -28,7 +28,7 @@ export const withTransition = (change, kind = 'dissolve') => {
 // (the previous and the next mission).
 export const routeKind = (from, to, hint = null) => {
   if (hint) return hint
-  const depth = (r) => (r.mode === 'fly' ? 2 : r.mission ? 1 : 0)
+  const depth = (r) => (r.mode === 'settings' ? 3 : r.mode === 'fly' ? 2 : r.mission ? 1 : 0)
   const [a, b] = [depth(from), depth(to)]
   return b > a ? 'forward' : b < a ? 'back' : 'dissolve'
 }

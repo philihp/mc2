@@ -16,7 +16,7 @@ import { characterMark, connectionMarks, syncing } from './connections.js'
 import { FlyPage } from './FlyPage.jsx'
 import { Header } from './Header.jsx'
 import { missionCounts } from './kinds.js'
-import { KindTabs } from './KindTabs.jsx'
+import { KindFieldset } from './KindTabs.jsx'
 import { MissionCard } from './MissionCard.jsx'
 import { MissionPage } from './MissionPage.jsx'
 import { PlanMap } from './PlanMap.jsx'
@@ -87,11 +87,13 @@ const useClock = (ms) => {
   return now
 }
 
-// The page is in the address: #/fly, or #/mission/<id> for an open mission.
+// The page is in the address: #/fly, #/settings, or #/mission/<id> for an
+// open mission.
 // The browser's back button then goes back to the list.
 const routeFromHash = () => {
   const hash = globalThis.location?.hash ?? ''
   if (hash === '#/fly') return { mode: 'fly', mission: null }
+  if (hash === '#/settings') return { mode: 'settings', mission: null }
   const match = /^#\/mission\/([\w-]+)$/.exec(hash)
   return { mode: 'plan', mission: match ? match[1] : null }
 }
@@ -127,9 +129,6 @@ const useRoute = () => {
 
 export default function App() {
   const [settings, setSettings] = useState(loadSettings)
-  const [showSettings, setShowSettings] = useState(false)
-  const toggleSettings = () =>
-    withTransition(() => setShowSettings((v) => !v), showSettings ? 'up' : 'down')
   const narrow = useNarrow()
   const [data, setData] = useState(() => (DEMO ? null : loadSnapshot()))
   const [conn, setConn] = useState({ status: 'loading' })
@@ -322,9 +321,41 @@ export default function App() {
         : [],
     [current, tasks],
   )
-  const mode = DEMO ? 'fly' : route.mode
+  // The demo has no mission list: it opens on the active mission.
+  const mode = DEMO && route.mode !== 'settings' ? 'fly' : route.mode
+
+  const characterActions = {
+    refresh: refreshCharacters,
+    connectEdencom: async () => {
+      const a = await connectEdencom(settings.extensionId)
+      if (!a.ok && a.status !== 499)
+        setCharConn({ status: 'error', code: a.status, error: a.error })
+      else refreshCharacters()
+    },
+    disconnectEdencom: async () => {
+      await disconnectEdencom(settings.extensionId)
+      withTransition(() => {
+        setCharacters(null)
+        saveCharacters(null)
+        setCharConn({ status: 'idle' })
+      })
+    },
+  }
 
   const content = (() => {
+    if (mode === 'settings')
+      return (
+        <SettingsPanel
+          settings={settings}
+          onChange={update}
+          onRemoveStored={removeAll}
+          characters={DEMO ? null : characters}
+          charConn={charConn}
+          names={current?.names}
+          now={clock}
+          onCharacters={characterActions}
+        />
+      )
     if (DEMO && demoHeld.length === 0) return <Planning />
     if (mode === 'fly')
       return (
@@ -417,12 +448,13 @@ export default function App() {
     )
     const main = (
       <>
-        <KindTabs
+        <KindFieldset
           kind={kind}
           counts={missionCounts(plans, planKey)}
           onChange={(k) => withTransition(() => update({ ...settings, kind: k }))}
-        />
-        {list}
+        >
+          {list}
+        </KindFieldset>
       </>
     )
     const side = (
@@ -473,7 +505,8 @@ export default function App() {
   return (
     <>
       <Header
-        mode={DEMO ? null : mode}
+        mode={mode}
+        demo={DEMO}
         heldCount={held?.length ?? null}
         marks={[
           ...connectionMarks({ conn, data, clock, demo: DEMO, lastAnswer }),
@@ -484,38 +517,7 @@ export default function App() {
           refresh()
           refreshCharacters()
         }}
-        settingsOpen={showSettings}
-        onSettings={toggleSettings}
       />
-
-      {showSettings && (
-        <SettingsPanel
-          settings={settings}
-          onChange={update}
-          onClose={toggleSettings}
-          onRemoveStored={removeAll}
-          characters={DEMO ? null : characters}
-          charConn={charConn}
-          names={current?.names}
-          onCharacters={{
-            refresh: refreshCharacters,
-            connectEdencom: async () => {
-              const a = await connectEdencom(settings.extensionId)
-              if (!a.ok && a.status !== 499)
-                setCharConn({ status: 'error', code: a.status, error: a.error })
-              else refreshCharacters()
-            },
-            disconnectEdencom: async () => {
-              await disconnectEdencom(settings.extensionId)
-              withTransition(() => {
-                setCharacters(null)
-                saveCharacters(null)
-                setCharConn({ status: 'idle' })
-              })
-            },
-          }}
-        />
-      )}
 
       {content}
     </>

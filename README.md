@@ -5,8 +5,8 @@ infrastructure. It reads the open citadel fuel tasks from Central Command, group
 
 The site is static. It keeps the settings and the last Central Command read in the browser (`localStorage`). No data goes to a server.
 
-The root page (`/`) shows the home page until the extension is installed, and then the Plan and Fly
-modes. It finds the extension with an operation that the extension refuses
+The root page (`/`) shows the home page until the extension is installed, and then the Dispatch,
+Active Mission and Settings screens. It finds the extension with an operation that the extension refuses
 (`src/ui/presence.js`), so the check reads no Central Command data. `?demo` always opens the app, and the home
 page stays at `/welcome/`.
 
@@ -54,28 +54,29 @@ Open `/?demo` to see the site with invented data and no extension.
 
 `pnpm plan:demo [tasks] [700000]` prints a plan for invented tasks in the terminal.
 
-## Fly
+## Active Mission
 
 `#/fly` shows the steps to fly the citadel fuel tasks that you hold: the load,
 each jump and each hauler trip, one at a time, with a button to mark each
-step done. Fly shows the tasks of the pilot that you select in its "Flying
+step done. Active Mission shows the tasks of the pilot that you select in its "Flying
 as" list, and remembers that pilot for the next visit. It reads the exact
 amounts from the notes of `/api/tasks/active`. The flight and its
 marks stay in localStorage until you end it. If you claim more tasks during a
-flight, Fly plans the steps that are not done again, from where you are.
+flight, Active Mission plans the steps that are not done again, from where you are.
 
 ## Mission kinds
 
-The header switch selects the mode: Plan or Fly. In Plan, the tabs above the
-mission list select one of four kinds. Each kind is a set of three
-accounts:
+The header switch selects the screen: Dispatch, Active Mission
+(`#/fly`) or Settings (`#/settings`). In Dispatch, the drop-down
+list in the legend of the mission list selects one of four kinds. Each
+kind is a set of three accounts:
 
-| Kind                                   | Fuel goes in                                                                                 | Jumps                                 | Stops                           | Cynos                 |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------- | --------------------- |
-| 2 jump freighters, 1 account for cynos | 2 freighter holds, less the packed Torrent                                                   | the "Max LY" setting, docks only      | docks                           | cyno characters       |
-| 1 jump freighter, 2 accounts for cynos | 1 freighter hold, less the packed Torrent                                                    | the setting, docks only               | docks                           | cyno characters       |
-| Black ops, Deluge, covert ops          | one Deluge infrastructure hold: 30,000 m³ and 10% for each level of Upwell Hauler (Settings) | 8 LY, any low or null security system | any low or null security system | one covert ops pilot  |
-| Black ops, jump freighter, Deluge      | 1 freighter hold, no packed haulers                                                          | 8 LY, any low or null security system | docks                           | the Deluge, from home |
+| Kind                                    | Fuel goes in                                                                                 | Jumps                                 | Stops                           | Cynos                 |
+| --------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------- | --------------------- |
+| 1 Jump Freighter (2 accounts for cynos) | 1 freighter hold, less the packed Torrent                                                    | the "Max LY" setting, docks only      | docks                           | cyno characters       |
+| 2 Jump Freighters (1 account for cynos) | 2 freighter holds, less the packed Torrent                                                   | the setting, docks only               | docks                           | cyno characters       |
+| Blops + Deluge (and a covert ops)       | one Deluge infrastructure hold: 30,000 m³ and 10% for each level of Upwell Hauler (Settings) | 8 LY, any low or null security system | any low or null security system | one covert ops pilot  |
+| Blops + Jump Freighter (and a Deluge)   | 1 freighter hold, no packed haulers                                                          | 8 LY, any low or null security system | docks                           | the Deluge, from home |
 
 A freighter hold comes from the Ships settings: the hull (Rhea, Anshar, Ark or
 Nomad), 5% for each level of the freighter skill of its race, and three cargo
