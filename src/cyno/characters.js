@@ -2,7 +2,7 @@
 // (its stored copy of EVE). Pure.
 //
 // Character: { id, name, systemId, docked, shipType, homeSystemId,
-//              cloneSystemIds, nextCloneJumpAt, pulledAt }
+//              cloneSystemIds, cloneSystemNames, nextCloneJumpAt, pulledAt }
 
 const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
 
@@ -16,6 +16,9 @@ export const fromEdencom = (c) => ({
   shipType: c.ship?.type_name ?? null,
   homeSystemId: num(c.clones?.home?.system_id),
   cloneSystemIds: (c.clones?.jump_clones ?? []).map((j) => num(j.system_id)).filter(Boolean),
+  cloneSystemNames: (c.clones?.jump_clones ?? [])
+    .filter((j) => num(j.system_id))
+    .map((j) => j.system_name ?? null),
   nextCloneJumpAt: c.clones?.next_clone_jump_at ?? null,
   pulledAt: c.position?.pulled_at ?? null,
 })

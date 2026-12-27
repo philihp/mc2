@@ -607,7 +607,7 @@ export function FlyPage({
           {side}
           <section>
             <h2>{pilot} holds no citadel fuel tasks</h2>
-            <p>Claim a mission in Plan, or claim tasks in RC2. Fly then shows the steps.</p>
+            <p>Claim a mission in Dispatch, or claim tasks in RC2.</p>
             {pick}
           </section>
         </>

@@ -8,6 +8,7 @@ import {
   haulerHold,
 } from '../config.js'
 import { Gray, Red } from './bits.jsx'
+import { cloneTimer } from './format.js'
 import { defaults } from './settings.js'
 
 const n = (x) => Math.round(x).toLocaleString('en-US')
@@ -53,7 +54,7 @@ const SOURCES = [
 
 // Character data: the source, and the characters with a check box for each
 // one that lights cynos. The token stays in the extension.
-function CharacterData({ s, set, characters, charConn, names, on }) {
+function CharacterData({ s, set, characters, charConn, names, now, on }) {
   const list = characters?.source === s.characterSource ? characters.list : []
   const off = new Set(s.cynoOff ?? [])
   const toggle = (id) =>
@@ -125,7 +126,8 @@ function CharacterData({ s, set, characters, charConn, names, on }) {
                   <th>cyno</th>
                   <th align="left">character</th>
                   <th align="left">system</th>
-                  <th align="left">ship</th>
+                  <th align="left">clone jump</th>
+                  <th align="left">jump clones</th>
                 </tr>
               </thead>
               <tbody>
@@ -149,7 +151,12 @@ function CharacterData({ s, set, characters, charConn, names, on }) {
                         names?.[c.systemId] ??
                         (c.systemId ? `system ${c.systemId}` : '')}
                     </td>
-                    <td>{c.shipType}</td>
+                    <td>{cloneTimer(c.nextCloneJumpAt, now)}</td>
+                    <td>
+                      {c.cloneSystemIds
+                        .map((id, i) => c.cloneSystemNames?.[i] ?? names?.[id] ?? `system ${id}`)
+                        .join(' ')}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -184,12 +191,12 @@ function CharacterData({ s, set, characters, charConn, names, on }) {
 export function SettingsPanel({
   settings: s,
   onChange,
-  onClose,
   onRemoveStored,
   characters,
   charConn,
   onCharacters,
   names,
+  now,
 }) {
   const set = (patch) => onChange({ ...s, ...patch })
   const freighter = s.freighter in FREIGHTERS ? s.freighter : DEFAULT_FREIGHTER.freighter
@@ -272,6 +279,7 @@ export function SettingsPanel({
             characters={characters}
             charConn={charConn}
             names={names}
+            now={now}
             on={onCharacters}
           />
         )}
@@ -289,13 +297,9 @@ export function SettingsPanel({
           </button>{' '}
           <button type="button" onClick={onRemoveStored}>
             Remove the stored data
-          </button>{' '}
-          <button type="button" onClick={onClose}>
-            Close
           </button>
         </p>
       </form>
-      <hr />
     </section>
   )
 }

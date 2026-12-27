@@ -19,6 +19,15 @@ export const age = (ms) => {
       : `${Math.floor(min / 60)} h ${min % 60} min`
 }
 
+// The time until the next clone jump: 'ready' when it is past or not known
+// to be later.
+export const cloneTimer = (nextAt, now) => {
+  const at = nextAt ? Date.parse(nextAt) : NaN
+  if (!Number.isFinite(at) || at <= now) return 'ready'
+  const min = Math.ceil((at - now) / 60000)
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`
+}
+
 // The region with the most tasks, then the name.
 export const mainRegion = (tasks) =>
   pipe(

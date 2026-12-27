@@ -1,27 +1,31 @@
 import { map } from 'ramda'
-import { Gray, Green, Red } from './bits.jsx'
+import { Gray, Green, Layout, Red } from './bits.jsx'
 import { transitionName } from './transition.js'
+import { useNarrow } from './useNarrow.js'
 
-// The two modes of the site.
-const MODES = [
-  { id: 'plan', href: '#/', label: 'Plan' },
-  { id: 'fly', href: '#/fly', label: 'Fly' },
+// The three screens of the site.
+export const MODES = [
+  { id: 'plan', href: '#/', label: 'Dispatch' },
+  { id: 'fly', href: '#/fly', label: 'Active Mission' },
+  { id: 'settings', href: '#/settings', label: 'Settings' },
 ]
 
-// The main switch: Plan or Fly. Fly shows the count of the held tasks.
-export function ModeSwitch({ mode, heldCount }) {
+// The main switch. Active Mission shows the count of the held tasks. The demo
+// has no mission list.
+export function ModeSwitch({ mode, heldCount, demo }) {
+  const modes = demo ? MODES.filter((m) => m.id !== 'plan') : MODES
   return (
     <nav aria-label="Mode">
       [{' '}
       {map(
         ({ id, href, label }) => (
           <span key={id}>
-            {id !== MODES[0].id && ' | '}
+            {id !== modes[0].id && ' | '}
             {mode === id ? <b aria-current="page">{label}</b> : <a href={href}>{label}</a>}
             {id === 'fly' && heldCount > 0 && ` (${heldCount})`}
           </span>
         ),
-        MODES,
+        modes,
       )}{' '}
       ]
     </nav>
@@ -46,22 +50,62 @@ export function Connections({ marks }) {
   )
 }
 
-export function Header({ mode, heldCount, marks, busy, onRefresh, settingsOpen, onSettings }) {
+// The top bar: the mode switch on the left, the connections and the controls
+// on the right. While a refresh reads RC2 or Edencom, a moving bar is in the
+// place of the rule under the header.
+export function Header({ mode, demo, heldCount, marks, sync, onRefresh }) {
+  const busy = sync != null
+  const narrow = useNarrow()
+  const modes = <ModeSwitch mode={mode} heldCount={heldCount} demo={demo} />
+  const controls = (
+    <>
+      <Connections marks={marks} />{' '}
+      <button type="button" onClick={onRefresh} disabled={busy} aria-busy={busy}>
+        {busy ? 'Refreshing' : 'Refresh'}
+      </button>{' '}
+      <a href="/welcome/">how it works</a>
+    </>
+  )
   return (
     <header style={{ viewTransitionName: transitionName('part', 'header') }}>
       <h1>Mission Control</h1>
-      {mode && <ModeSwitch mode={mode} heldCount={heldCount} />}
-      <p>
-        <Connections marks={marks} />{' '}
-        <button type="button" onClick={onRefresh} disabled={busy}>
-          Refresh
-        </button>{' '}
-        <button type="button" onClick={onSettings} aria-expanded={settingsOpen}>
-          {settingsOpen ? 'Close the settings' : 'Settings'}
-        </button>{' '}
-        <a href="/welcome/">how it works</a>
-      </p>
-      <hr />
+      <Layout>
+        <tbody>
+          {narrow ? (
+            <>
+              <tr>
+                <td>{modes}</td>
+              </tr>
+              <tr>
+                <td>{controls}</td>
+              </tr>
+            </>
+          ) : (
+            <tr>
+              <td valign="middle" nowrap="nowrap">
+                {modes}
+              </td>
+              <td valign="middle" align="right">
+                {controls}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </Layout>
+      {busy ? <SyncBar sources={sync} /> : <hr />}
     </header>
+  )
+}
+
+// A bar with no end value: the browser moves it while the refresh runs.
+export function SyncBar({ sources }) {
+  const label = `Reading ${sources.join(' and ')}`
+  return (
+    <progress
+      aria-label={label}
+      title={label}
+      className="new"
+      style={{ display: 'block', width: '100%', margin: '0.5em 0' }}
+    />
   )
 }

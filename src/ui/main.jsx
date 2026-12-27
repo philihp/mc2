@@ -10,8 +10,8 @@ import './motion.css'
 
 const DEMO = new URLSearchParams(globalThis.location?.search ?? '').has('demo')
 
-// The root page: the home page until the extension is installed, then the Plan
-// and Fly modes. ?demo always opens the app.
+// The root page: the home page until the extension is installed, then the
+// Dispatch, Active Mission and Settings screens. ?demo always opens the app.
 function Root() {
   useScheme()
   const [present, setPresent] = useState(rememberedPresence)

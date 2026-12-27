@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { connectionMarks } from '../src/ui/connections.js'
+import { connectionMarks, syncing } from '../src/ui/connections.js'
 
 const clock = 10 * 3600000
 const fresh = { fetchedAt: clock - 2 * 60000 }
@@ -70,4 +70,17 @@ test('the character mark: Edencom with its age, yellow when old', async () => {
   )
   // Before the first read there is no age.
   assert.equal(characterMark({ source: 'edencom', clock }).tone, 'off')
+})
+
+test('a refresh names each source that it reads', () => {
+  assert.equal(syncing({ conn: { status: 'ok' }, charConn: { status: 'idle' } }), null)
+  assert.deepEqual(syncing({ conn: { status: 'loading' }, charConn: { status: 'ok' } }), ['RC2'])
+  assert.deepEqual(syncing({ conn: { status: 'loading' }, charConn: { status: 'loading' } }), [
+    'RC2',
+    'Edencom',
+  ])
+  assert.deepEqual(syncing({ conn: { status: 'ok' }, charConn: { status: 'loading' } }), [
+    'Edencom',
+  ])
+  assert.equal(syncing({ conn: { status: 'loading' }, demo: true }), null)
 })

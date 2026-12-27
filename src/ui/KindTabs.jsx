@@ -7,29 +7,26 @@ export function KindMarks({ kind }) {
   return k ? <span>{k.name}</span> : null
 }
 
-// The mission kinds, as radio buttons above the mission list. Each one shows
-// the count of its missions. A kind with no planner rules cannot be selected.
-export function KindTabs({ kind, counts, onChange }) {
+// The mission list in a fieldset. The legend holds a drop-down list of the
+// mission kinds, each with the count of its missions. A kind with no planner
+// rules cannot be selected.
+export function KindFieldset({ kind, counts, onChange, children }) {
   return (
-    <form role="radiogroup" aria-label="Mission kind">
-      {map(
-        (k) => (
-          <div key={k.id}>
-            <label>
-              <input
-                type="radio"
-                name="kind"
-                checked={k.id === kind}
-                disabled={!k.planned}
-                onChange={() => onChange(k.id)}
-              />{' '}
-              {k.name}
-              {counts[k.id] != null && ` (${counts[k.id]})`}
-            </label>
-          </div>
-        ),
-        KINDS,
-      )}
-    </form>
+    <fieldset>
+      <legend>
+        <select aria-label="Mission kind" value={kind} onChange={(e) => onChange(e.target.value)}>
+          {map(
+            (k) => (
+              <option key={k.id} value={k.id} disabled={!k.planned}>
+                {k.name}
+                {counts[k.id] != null && ` (${counts[k.id]})`}
+              </option>
+            ),
+            KINDS,
+          )}
+        </select>
+      </legend>
+      {children}
+    </fieldset>
   )
 }

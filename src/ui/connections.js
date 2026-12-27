@@ -61,3 +61,14 @@ export const characterMark = ({ source, charConn, characters, clock, demo }) => 
     text: `${label} ${age(clock - at)} ago`,
   }
 }
+
+// What a refresh is reading now, or null when nothing is. The header shows a
+// moving bar while this is not null.
+export const syncing = ({ conn, charConn, demo }) => {
+  if (demo) return null
+  const parts = [
+    conn?.status === 'loading' && 'RC2',
+    charConn?.status === 'loading' && 'Edencom',
+  ].filter(Boolean)
+  return parts.length ? parts : null
+}

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { edencomCharacters } from '../src/cyno/characters.js'
+import { edencomCharacters, fromEdencom } from '../src/cyno/characters.js'
+import { cloneTimer } from '../src/ui/format.js'
 import { solveCynos } from '../src/cyno/solve.js'
 import { lineMap } from './fixtures/synthetic.js'
 
@@ -41,6 +42,7 @@ test('an Edencom Link answer becomes characters', () => {
     shipType: 'Venture',
     homeSystemId: 7,
     cloneSystemIds: [9],
+    cloneSystemNames: [null],
     nextCloneJumpAt: '2030-01-01T00:00:00Z',
     pulledAt: 'x',
   })
@@ -137,4 +139,20 @@ test('with no character list, the counted cyno characters take the gates from ho
   assert.equal(unnamedCynos(-1, 1).length, 0)
   assert.equal(unnamedCynos(99, 1).length, 10)
   assert.equal(unnamedCynos('x', 1).length, 0)
+})
+
+test('the clone jump timer and the jump clone names', () => {
+  const now = Date.parse('2026-12-27T12:00:00Z')
+  assert.equal(cloneTimer(null, now), 'ready')
+  assert.equal(cloneTimer('2026-12-27T11:00:00Z', now), 'ready')
+  assert.equal(cloneTimer('2026-12-27T12:20:30Z', now), '21 min')
+  assert.equal(cloneTimer('2026-12-27T15:05:00Z', now), '3 h 5 min')
+  const c = fromEdencom({
+    character_id: 1,
+    clones: {
+      jump_clones: [{ system_id: 5, system_name: 'Alpha' }, { system_id: null }, { system_id: 7 }],
+    },
+  })
+  assert.deepEqual(c.cloneSystemIds, [5, 7])
+  assert.deepEqual(c.cloneSystemNames, ['Alpha', null])
 })
