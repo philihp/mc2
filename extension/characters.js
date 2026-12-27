@@ -6,78 +6,149 @@
 // deps: { fetch, storage: { get(key), set(key, value), remove(key) },
 //         authFlow(url) → the redirect URL, redirect(path) → the callback URL,
 //         now() }
+//
+// No function here names its data. The combinators are in fp.js.
+
+import {
+  T,
+  __,
+  mergeLeft,
+  o,
+  always,
+  andThen,
+  applySpec,
+  applyTo,
+  apply,
+  bind,
+  complement,
+  concat,
+  cond,
+  constructN,
+  converge,
+  equals,
+  identity,
+  invoker,
+  nAry,
+  not,
+  objOf,
+  otherwise,
+  path,
+  pipe,
+  prop,
+  replace,
+  slice,
+  tryCatch,
+  unary,
+  when,
+} from 'ramda'
+
+import { answered, attempt, failing, promised, railway, remember, resolved, succeed } from './fp.js'
 
 export const EDENCOM = 'https://edencom.link'
 
-const fail = (status, error) => ({ ok: false, status, error })
+// bytes → base64url text, with no padding.
+const b64url = pipe(
+  constructN(1, Uint8Array),
+  apply(String.fromCharCode),
+  btoa,
+  replace(/\+/g, '-'),
+  replace(/\//g, '_'),
+  replace(/=+$/, ''),
+)
 
-const b64url = (bytes) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '')
+// () → 32 random characters.
+const randomState = pipe(
+  always(32),
+  constructN(1, Uint8Array),
+  bind(crypto.getRandomValues, crypto),
+  b64url,
+  slice(0, 32),
+)
 
-const randomText = () => b64url(crypto.getRandomValues(new Uint8Array(32)))
+// url → the answer in the fragment of the Edencom Link callback.
+const paramsOf = tryCatch(
+  pipe(constructN(1, URL), prop('hash'), slice(1, Infinity), constructN(1, URLSearchParams)),
+  nAry(0, constructN(0, URLSearchParams)),
+)
 
-// The answer in the fragment of the Edencom Link callback.
-const paramsOf = (url) => {
-  try {
-    return new URLSearchParams(new URL(url).hash.slice(1))
-  } catch {
-    return new URLSearchParams()
-  }
-}
+const param = invoker(1, 'get')
+const paramOf = pipe(param, o(__, prop('params')))
 
 // ---------- Edencom Link ----------
 
-const edencomConnect = async (deps) => {
-  const state = randomText().slice(0, 32)
-  const url =
-    `${EDENCOM}/account/connect/mission-control?` +
-    new URLSearchParams({ redirect_uri: deps.redirect('edencom'), state })
-  let answer
-  try {
-    answer = await deps.authFlow(url)
-  } catch {
-    return fail(499, 'the pilot closed the Edencom Link window')
-  }
-  const params = paramsOf(answer)
-  if (params.get('state') !== state) return fail(400, 'the answer of Edencom Link does not match')
-  if (params.get('error')) return fail(403, 'the pilot did not connect Edencom Link')
-  const token = params.get('token')
-  if (!token) return fail(502, 'Edencom Link sent no token')
-  await deps.storage.set('edencom', { token, connectedAt: deps.now() })
-  return { ok: true, data: { connected: true } }
-}
+// context → the URL of the connect page of Edencom Link.
+const connectUrl = pipe(
+  applySpec({
+    redirect_uri: pipe(path(['deps', 'redirect']), applyTo('edencom')),
+    state: prop('state'),
+  }),
+  constructN(1, URLSearchParams),
+  String,
+  concat(`${EDENCOM}/account/connect/mission-control?`),
+)
 
-const edencomCharacters = async (deps) => {
-  const saved = await deps.storage.get('edencom')
-  if (!saved?.token) return fail(401, 'Edencom Link is not connected')
-  try {
-    const res = await deps.fetch(`${EDENCOM}/api/character/status`, {
-      headers: { authorization: `Bearer ${saved.token}`, accept: 'application/json' },
-    })
-    if (!res.ok)
-      return fail(
-        res.status,
-        res.status === 401
-          ? 'Edencom Link refused the token'
-          : `Edencom Link answered ${res.status}`,
-      )
-    return { ok: true, data: await res.json() }
-  } catch {
-    return fail(0, 'cannot reach Edencom Link')
-  }
-}
+const edencomConnect = railway([
+  pipe(applySpec({ deps: identity, state: randomState }), resolved),
+  attempt(
+    'params',
+    failing(499, 'the pilot closed the Edencom Link window'),
+    pipe(converge(invoker(1, 'authFlow'), [connectUrl, prop('deps')]), andThen(paramsOf)),
+  ),
+  cond([
+    [
+      converge(complement(equals), [paramOf('state'), prop('state')]),
+      failing(400, 'the answer of Edencom Link does not match'),
+    ],
+    [paramOf('error'), failing(403, 'the pilot did not connect Edencom Link')],
+    [pipe(paramOf('token'), not), failing(502, 'Edencom Link sent no token')],
+    [T, identity],
+  ]),
+  pipe(
+    converge(invoker(2, 'set')('edencom'), [
+      applySpec({ token: paramOf('token'), connectedAt: pipe(prop('deps'), invoker(0, 'now')) }),
+      path(['deps', 'storage']),
+    ]),
+    resolved,
+    andThen(always(succeed({ connected: true }))),
+  ),
+])
 
-const edencomDisconnect = async (deps) => {
-  await deps.storage.remove('edencom')
-  return { ok: true, data: { connected: false } }
-}
+// context → the request for the character data.
+const statusRequest = pipe(
+  path(['saved', 'token']),
+  concat('Bearer '),
+  objOf('authorization'),
+  mergeLeft({ accept: 'application/json' }),
+  objOf('headers'),
+)
+
+const edencomCharacters = railway([
+  pipe(objOf('deps'), resolved),
+  remember('saved', pipe(path(['deps', 'storage']), invoker(1, 'get')('edencom'))),
+  when(pipe(path(['saved', 'token']), not), failing(401, 'Edencom Link is not connected')),
+  pipe(
+    promised(
+      converge(invoker(2, 'fetch'), [
+        always(`${EDENCOM}/api/character/status`),
+        statusRequest,
+        prop('deps'),
+      ]),
+    ),
+    andThen(answered('Edencom Link refused the token', 'Edencom Link')),
+    otherwise(failing(0, 'cannot reach Edencom Link')),
+  ),
+])
+
+const edencomDisconnect = pipe(
+  prop('storage'),
+  invoker(1, 'remove')('edencom'),
+  resolved,
+  andThen(always(succeed({ connected: false }))),
+)
 
 // op → (deps, message) → answer
 export const CHARACTER_OPS = {
-  edencomConnect: (deps) => edencomConnect(deps),
-  edencomCharacters: (deps) => edencomCharacters(deps),
-  edencomDisconnect: (deps) => edencomDisconnect(deps),
+  edencomConnect: unary(edencomConnect),
+  edencomCharacters: unary(edencomCharacters),
+  edencomDisconnect: unary(edencomDisconnect),
 }

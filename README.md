@@ -20,15 +20,16 @@ A narrow window gets one column from `src/ui/useNarrow.js`, not from CSS.
 
 ## Parts
 
-| Folder         | Contents                                                          |
-| -------------- | ----------------------------------------------------------------- |
-| `extension/`   | Chrome extension (Manifest V3). It reads RC2 with your RC2 login. |
-| `src/rc2/`     | Client for the extension, and conversion of RC2 rows to tasks     |
-| `src/planner/` | Pure planning functions: map, distances, gate search, the planner |
-| `src/ui/`      | The site (Vite and React). The planner runs in a Web Worker.      |
-| `src/demo/`    | An invented scenario for `?demo` and the tests. No RC2 data.      |
-| `data/`        | `map.json`: systems, positions and gates                          |
-| `test/`        | `node:test` tests with invented fixtures only                     |
+| Folder            | Contents                                                          |
+| ----------------- | ----------------------------------------------------------------- |
+| `extension/`      | Chrome extension (Manifest V3). It reads RC2 with your RC2 login. |
+| `extension/fp.js` | The Ramda combinators that the extension is written in            |
+| `src/rc2/`        | Client for the extension, and conversion of RC2 rows to tasks     |
+| `src/planner/`    | Pure planning functions: map, distances, gate search, the planner |
+| `src/ui/`         | The site (Vite and React). The planner runs in a Web Worker.      |
+| `src/demo/`       | An invented scenario for `?demo` and the tests. No RC2 data.      |
+| `data/`           | `map.json`: systems, positions and gates                          |
+| `test/`           | `node:test` tests with invented fixtures only                     |
 
 All fuel amounts and volumes are in `src/config.js`.
 
@@ -109,6 +110,10 @@ MC_ORIGIN=https://mc2.edencom.link pnpm build:extension
 ```
 
 `dist/` is the static site. The built `index.html` has a strict Content Security Policy.
+
+The extension is written in point-free Ramda. `pnpm build:extension` bundles its two scripts
+with Vite into `dist-extension/` (`worker.js`, `confirm.js` and a shared `ramda.js`, not
+minified). Load `dist-extension/`, not `extension/`: Chrome cannot resolve `import 'ramda'`.
 
 The build also writes `dist/sw.js`, a service worker that keeps every file of
 the site (the app and `/welcome/`). After the first visit the app starts with
