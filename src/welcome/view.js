@@ -1,42 +1,26 @@
-// The intro animation of the landing page as data. `view(step)` says what the
-// diagram and the step list show at one step. No DOM and no clock in here.
+// The diagram of the home page as data. `view(step)` says what the diagram and
+// the step list show at one step. No DOM in here.
 import { addIndex, includes, map } from 'ramda'
 
-export const STEP_COUNT = 5
-export const STEP_MS = 4000
-// The step that shows all connections. The page stays on it with reduced motion.
-export const LAST_STEP = STEP_COUNT - 1
-
-export const nextStep = (step) => (step + 1) % STEP_COUNT
-
 const TEXTS = [
-  ['Load the page one time.', 'This app runs in a service worker on your browser.'],
+  ['Install the extension.', 'This uses your normal session to rc2.goonfleet.com'],
+  ['Extension reads fuel tasks.', "It's just a different interface, but same data."],
   [
-    'The extension reads the fuel tasks from RC2.',
-    'It uses your own RC2 login, in your own browser.',
-  ],
-  [
-    'The extension reads your cyno characters from Edencom Link.',
-    'Optional. Edencom Link keeps a copy of your characters from EVE. Mission Control never connects to EVE.',
-  ],
-  [
-    'Plan and Fly run in the page.',
-    'Plan makes missions with the routes, the cargo and the cyno positions. Fly shows each step for the pilot that you select.',
-  ],
-  [
-    'All data stays in localStorage.',
-    'No Mission Control server gets your tasks, your characters, your pilot or your plans.',
+    'Pick a mission plan.',
+    "Clusters of tasks will be optimized based on jump/gate proximity, and minimize how far you need to burn a cyno pilot based on where you've got clones.",
   ],
 ]
+
+export const STEP_COUNT = TEXTS.length
 
 // [key, the step that fills it, the value it then shows]. The values are
 // invented examples, not RC2 data.
 const STORE = [
   ['mission-control.settings', 0, 'home C-J6MT'],
   ['mission-control.rc2', 1, '41 tasks'],
-  ['mission-control.characters', 2, '4 characters'],
-  ['mission-control.missions', 3, '12 missions'],
-  ['mission-control.flight', 4, '0 of 9 steps'],
+  ['mission-control.characters', 1, '4 characters'],
+  ['mission-control.missions', 2, '12 missions'],
+  ['mission-control.flight', 2, '0 of 9 steps'],
 ]
 
 const mapIndexed = addIndex(map)
@@ -52,17 +36,13 @@ export const view = (step) => {
   return {
     step,
     rc2: state([1], 1),
-    edencom: state([2], 2),
-    extension: state([1, 2], 1),
-    message: state([1, 2], 1),
-    page: includes(step, [0, 3, 4]) ? 'active' : 'idle',
-    host: step === 0 ? 'active' : 'idle',
-    planner: step >= 3 ? 'route ready' : step >= 1 ? 'data received' : 'no data',
-    route: step >= 3,
-    worker: step >= 1 ? 'done' : 'active',
-    workerText:
-      step >= 1 ? 'service worker: site files stored' : 'service worker: storing the site files',
-    hostNote: step === 0 ? 'first load' : 'not necessary after the first load',
+    // No step is about Edencom Link: it is connected from the step that reads.
+    edencom: state([], 1),
+    extension: state([0, 1], 0),
+    message: state([1], 1),
+    page: step === 2 ? 'active' : 'idle',
+    planner: step >= 2 ? 'route ready' : step >= 1 ? 'data received' : 'no data',
+    route: step >= 2,
     store: map(
       ([key, from, value]) => ({
         key,
@@ -75,6 +55,5 @@ export const view = (step) => {
       ([title, body], i) => ({ n: i + 1, title, body, current: i === step }),
       TEXTS,
     ),
-    count: `step ${step + 1} of ${STEP_COUNT}`,
   }
 }

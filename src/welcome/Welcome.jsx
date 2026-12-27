@@ -1,23 +1,19 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { DEFAULT_EXTENSION_ID } from '../ui/settings.js'
 import { Gray, Layout } from '../ui/bits.jsx'
 import { DONE, INK, MARK } from '../ui/ink.js'
 import { useNarrow } from '../ui/useNarrow.js'
-import { LAST_STEP, STEP_MS, nextStep, view } from './view.js'
+import { stamp } from './stamp.js'
+import { view } from './view.js'
 
-// The page where a pilot gets the extension. Replace it with the Chrome Web
-// Store address when the extension is there.
+// The Chrome Web Store page of the extension.
 const EXTENSION_URL =
   import.meta.env.VITE_EXTENSION_URL ??
   `https://chromewebstore.google.com/detail/${DEFAULT_EXTENSION_ID}`
 
-const REDUCED = '(prefers-reduced-motion: reduce)'
-const subscribeReduced = (onChange) => {
-  const query = window.matchMedia(REDUCED)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-const readReduced = () => window.matchMedia(REDUCED).matches
+// The build time and the commit of this build (vite.config.js).
+/* global __BUILD_TIME__, __COMMIT_SHA__ */
+const STAMP = stamp({ time: __BUILD_TIME__, sha: __COMMIT_SHA__ })
 
 // The background of a part of the diagram: yellow while it works, green when
 // it is done, none before.
@@ -34,10 +30,10 @@ const Box = ({ state, children, ...rest }) => (
   </table>
 )
 
-const Wire = ({ state, up = false, label }) => (
+const Wire = ({ state, label }) => (
   <center aria-hidden="true">
     <tt>
-      {state === 'active' ? <b>{up ? '^' : 'v'}</b> : '|'}
+      {state === 'active' ? <b>v</b> : '|'}
       {label && <Gray> {label}</Gray>}
     </tt>
   </center>
@@ -186,88 +182,46 @@ const Diagram = ({ v }) => (
                   </tr>
                 </tbody>
               </Layout>
-              <small>
-                <tt>{sign(v.worker)}</tt> {v.workerText}
-              </small>
             </Box>
           </td>
         </tr>
       </tbody>
     </table>
-
-    <Wire state={v.host} up />
-    <Box state={v.host}>
-      <tt>mc2.edencom.link</tt> <small>static files · {v.hostNote}</small>
-    </Box>
   </div>
 )
 
-const Steps = ({ v, playing, canPlay, onPick, onToggle }) => (
-  <div>
-    <table border="1" cellPadding="6" cellSpacing="0" width="100%">
-      <tbody>
-        {v.steps.map((s, i) => (
-          <tr key={s.n} bgcolor={s.current ? MARK : undefined}>
-            <td valign="top" align="center">
-              <button type="button" aria-pressed={s.current} onClick={() => onPick(i)}>
-                {s.n}
-              </button>
-            </td>
-            <td>
-              <b>{s.title}</b>
-              <br />
-              <small>{s.body}</small>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    <p>
-      <button type="button" onClick={onToggle} disabled={!canPlay}>
-        {playing ? 'Pause' : 'Play'}
-      </button>{' '}
-      <span aria-live="polite">{v.count}</span>
-    </p>
-  </div>
+const Steps = ({ v, onPick }) => (
+  <table border="1" cellPadding="6" cellSpacing="0" width="100%">
+    <tbody>
+      {v.steps.map((s, i) => (
+        <tr key={s.n} bgcolor={s.current ? MARK : undefined}>
+          <td valign="top" align="center">
+            <button type="button" aria-pressed={s.current} onClick={() => onPick(i)}>
+              {s.n}
+            </button>
+          </td>
+          <td>
+            <b>{s.title}</b>
+            <br />
+            <small>{s.body}</small>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
 )
 
 const Welcome = () => {
-  const reduced = useSyncExternalStore(subscribeReduced, readReduced, () => false)
   const narrow = useNarrow()
-  const [{ step, playing, picked }, setState] = useState({
-    step: 0,
-    playing: true,
-    picked: false,
-  })
-  const running = playing && !reduced
-
-  useEffect(() => {
-    if (!running) return undefined
-    const timer = setInterval(() => setState((s) => ({ ...s, step: nextStep(s.step) })), STEP_MS)
-    return () => clearInterval(timer)
-  }, [running])
-
-  // With reduced motion the page shows all connections until the pilot picks a step.
-  const v = view(reduced && !picked ? LAST_STEP : step)
+  const [step, setStep] = useState(0)
+  const v = view(step)
   const diagram = <Diagram v={v} />
-  const steps = (
-    <Steps
-      v={v}
-      playing={running}
-      canPlay={!reduced}
-      onPick={(i) => setState({ step: i, playing: false, picked: true })}
-      onToggle={() => setState((s) => ({ ...s, playing: !s.playing }))}
-    />
-  )
+  const steps = <Steps v={v} onPick={setStep} />
 
   return (
     <>
       <header>
         <h1>Mission Control</h1>
-        <nav aria-label="Page">
-          [ <a href="#how">how it works</a> | <a href="#start">start</a> |{' '}
-          <a href="https://edencom.link">edencom.link</a> ]
-        </nav>
         <hr />
       </header>
 
@@ -279,7 +233,7 @@ const Welcome = () => {
           your data.
         </p>
         <p>
-          <a href="#start">Add the extension</a> | <a href="/">Open Mission Control</a> |{' '}
+          <a href={EXTENSION_URL}>Add the extension</a> | <a href="/">Open Mission Control</a> |{' '}
           <a href="/?demo">See the demo</a>
         </p>
       </section>
@@ -308,35 +262,11 @@ const Welcome = () => {
       </section>
       <hr />
 
-      <section id="start" aria-label="Start">
-        <h2>Start</h2>
-        <ol>
-          <li>
-            <b>Add the extension</b>
-            <br />
-            Chrome only. The extension makes the connections to RC2 and Edencom Link. After you add
-            it, mc2.edencom.link opens Plan and Fly in place of this page.
-            <br />
-            <a href={EXTENSION_URL}>Add the extension</a>
-          </li>
-          <li>
-            <b>Plan a mission</b>
-            <br />
-            In Plan, select a mission and claim its tasks. In Fly, select the pilot that you fly as,
-            and do the steps one at a time.
-            <br />
-            <a href="/">Open Mission Control</a>
-          </li>
-          <li>
-            <b>Profit</b>
-          </li>
-        </ol>
-      </section>
-      <hr />
-
       <address>
-        Mission Control is a part of <a href="https://edencom.link">EDENCOM Link</a>. For Goonswarm
-        Federation jump freighter pilots.
+        Made with love by Sir Cuddles — {STAMP.when} ·{' '}
+        <a href={STAMP.href}>
+          <tt>{STAMP.short}</tt>
+        </a>
       </address>
     </>
   )
