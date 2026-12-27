@@ -132,4 +132,3 @@ Central Command administrators.
 
 - Do not commit, log or screenshot Central Command data. Use invented names and ids in fixtures.
 - The extension accepts only named operations. It is not a general proxy.
-- Do not call `/api/tasks/archived`. It is very large and slow.
