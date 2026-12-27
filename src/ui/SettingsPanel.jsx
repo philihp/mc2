@@ -1,10 +1,19 @@
 import { MAX_UNNAMED_CYNOS } from '../cyno/apply.js'
-import { EXPANDERS, FREIGHTERS, LOW_SLOTS, freighterHold, haulerHold } from '../config.js'
+import {
+  DEFAULT_FREIGHTER,
+  EXPANDERS,
+  FREIGHTERS,
+  LOW_SLOTS,
+  freighterHold,
+  haulerHold,
+} from '../config.js'
 import { Gray, Red } from './bits.jsx'
 import { defaults } from './settings.js'
 
 const n = (x) => Math.round(x).toLocaleString('en-US')
 const LEVELS = [0, 1, 2, 3, 4, 5]
+// A jump freighter needs the freighter skill of its race at level 4.
+const FREIGHTER_LEVELS = [4, 5]
 
 // One row of a settings table: the label, then the input.
 const Row = ({ id, label, children }) => (
@@ -183,7 +192,7 @@ export function SettingsPanel({
   names,
 }) {
   const set = (patch) => onChange({ ...s, ...patch })
-  const freighter = s.freighter in FREIGHTERS ? s.freighter : 'Ark'
+  const freighter = s.freighter in FREIGHTERS ? s.freighter : DEFAULT_FREIGHTER.freighter
   return (
     <section aria-label="Settings">
       <h2>Settings</h2>
@@ -232,10 +241,10 @@ export function SettingsPanel({
           <Row id="freighter-level" label={FREIGHTERS[freighter].skill}>
             <select
               id="freighter-level"
-              value={s.freighterLevel ?? 5}
+              value={Math.max(4, s.freighterLevel ?? 5)}
               onChange={(e) => set({ freighterLevel: Number(e.target.value) })}
             >
-              {LEVELS.map((level) => (
+              {FREIGHTER_LEVELS.map((level) => (
                 <option key={level} value={level}>
                   level {level}
                 </option>

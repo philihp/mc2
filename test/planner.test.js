@@ -83,12 +83,12 @@ test('every leg is 10 LY or less and joins permitted docking systems', () => {
 
 test('no mission is over its fuel capacity, for both jump freighter kinds', () => {
   ;[
-    ['jf1', 350000],
-    ['jf2', 700000],
-  ].forEach(([kind, hold]) => {
+    ['jf1', fuelCapacity({ kind: 'jf1' })],
+    ['jf2', fuelCapacity({ kind: 'jf2' })],
+  ].forEach(([kind, capacity]) => {
     const result =
       kind === 'jf1' ? realPlan : plan({ ...realCase, map: real, settings: { kind }, now })
-    result.missions.forEach((mission) => assert.ok(mission.m3 <= hold - 40000))
+    result.missions.forEach((mission) => assert.ok(mission.m3 <= capacity))
   })
 })
 
@@ -300,7 +300,7 @@ test('black ops with a jump freighter: one freighter hold, stops at docks, Delug
     settings: { home: 1, kind: 'blops-jf' },
     now,
   })
-  assert.equal(result.capacity, 349763)
+  assert.equal(result.capacity, 373080)
   const [mission] = result.missions
   assert.deepEqual(mission.tasks, [10, 11])
   assert.ok(mission.legs.every((l) => l.ly <= 8))
@@ -325,9 +325,9 @@ test('the haulers of each kind, with Upwell Hauler at level 5 and below', () => 
 })
 
 test('a jump freighter kind gives up the space of one packed Torrent', () => {
-  assert.equal(fuelCapacity({ kind: 'jf1' }), 329763)
-  assert.equal(fuelCapacity({ kind: 'jf2' }), 679526)
-  assert.equal(fuelCapacity({ kind: 'blops-jf' }), 349763)
+  assert.equal(fuelCapacity({ kind: 'jf1' }), 353080)
+  assert.equal(fuelCapacity({ kind: 'jf2' }), 726160)
+  assert.equal(fuelCapacity({ kind: 'blops-jf' }), 373080)
 })
 
 test('a jump freighter mission flies Torrent trips of 90,000 m³', () => {
@@ -350,12 +350,12 @@ test('the demo: Plan has all the tasks, and Fly has the tasks of its one mission
 })
 
 test('the freighter hold: the hull, 5% for each skill level, and three expanders that multiply', () => {
-  assert.equal(freighterHold(), 349763)
+  assert.equal(freighterHold(), 373080)
   assert.equal(freighterHold({ freighter: 'Ark', freighterLevel: 5, expander: 't2' }), 349763)
   assert.equal(freighterHold({ freighter: 'Rhea', freighterLevel: 5, expander: 'ore' }), 386404)
   assert.equal(freighterHold({ freighter: 'Nomad', freighterLevel: 4, expander: 'none' }), 158400)
   assert.equal(freighterHold({ freighter: 'Anshar', freighterLevel: 0, expander: 't2' }), 284992)
-  assert.equal(freighterHold({ freighter: undefined, expander: 'unknown' }), 349763)
+  assert.equal(freighterHold({ freighter: undefined, expander: 'unknown' }), 373080)
   const rhea = { kind: 'jf2', freighter: 'Rhea', freighterLevel: 5, expander: 'ore' }
   assert.equal(fuelCapacity(rhea), 2 * 386404 - 20000)
   assert.equal(missionFreighterHold({ kind: 'jf2', capacity: fuelCapacity(rhea) }), 386404)

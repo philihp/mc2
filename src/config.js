@@ -57,7 +57,7 @@ export const EXPANDERS = {
   ore: { name: 'ORE Expanded Cargohold', factor: 1.29 },
 }
 export const LOW_SLOTS = 3
-export const DEFAULT_FREIGHTER = { freighter: 'Ark', freighterLevel: 5, expander: 't2' }
+export const DEFAULT_FREIGHTER = { freighter: 'Rhea', freighterLevel: 5, expander: 't2' }
 export const freighterHold = (settings = {}) => {
   const { freighter, freighterLevel, expander } = {
     ...DEFAULT_FREIGHTER,
@@ -69,7 +69,7 @@ export const freighterHold = (settings = {}) => {
       (EXPANDERS[expander] ?? EXPANDERS[DEFAULT_FREIGHTER.expander]).factor ** LOW_SLOTS,
   )
 }
-// The hold with the default ship, skill and expanders: 349,763 m³.
+// The hold with the default ship, skill and expanders: 373,080 m³.
 export const FREIGHTER_HOLD = freighterHold()
 
 // The infrastructure hold of each hauler, and 10% more for each level of

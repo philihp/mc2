@@ -80,8 +80,8 @@ accounts:
 A freighter hold comes from the Ships settings: the hull (Rhea, Anshar, Ark or
 Nomad), 5% for each level of the freighter skill of its race, and three cargo
 expanders (none, Expanded Cargohold II or ORE Expanded Cargohold), which
-multiply. The default is an Ark at level 5 with three Expanded Cargohold II:
-349,763 m³.
+multiply. The default is a Rhea at level 5 with three Expanded Cargohold II:
+373,080 m³.
 
 In the two black ops kinds the Deluge takes the fuel to the structures. A task
 that is more than one Deluge load is not planned in the kind with a covert ops.
