@@ -1,5 +1,6 @@
 // All the numbers that the planner and the fuel rules use. Change them here.
 // Values marked [assumed] in the spec are defaults that the owner can change.
+import { __, fromPairs, map, pipe, prop, sum } from 'ramda'
 
 export const VOLUME = {
   fuelBlock: 5,
@@ -43,11 +44,13 @@ export const MAX_SECURITY = 0.45
 // One jump freighter carries this much.
 export const FREIGHTER_HOLD = 350000
 
-// The infrastructure hold of the Deluge: 30,000 m³, and 10% more for each
-// level of Upwell Hauler (the owner, 2026-12-25). 45,000 m³ at level 5.
-export const DELUGE_BASE_HOLD = 30000
+// The infrastructure hold of each hauler, and 10% more for each level of
+// Upwell Hauler (the owner, 2026-12-25 and 2026-12-27). At level 5 the
+// Torrent has 90,000 m³ and the Deluge 45,000 m³.
+export const BASE_HOLD = { Torrent: 60000, Deluge: 30000 }
 export const UPWELL_HAULER = 81032
-export const delugeHold = (level) => DELUGE_BASE_HOLD * (1 + 0.1 * level)
+export const haulerHold = (ship, level) => BASE_HOLD[ship] * (1 + 0.1 * level)
+export const delugeHold = (level) => haulerHold('Deluge', level)
 
 // The jump range of a black ops battleship (jump drives at level 5).
 export const BLOPS_LY = 8
@@ -62,9 +65,11 @@ export const SHIPS = {
 }
 
 // The four mission kinds (the owner, 2026-12-25). Each kind is a set of three
-// accounts. The planner takes the kind id and gets its rules from here:
+// accounts. Only a kind with a black ops has a Deluge, because the Deluge can
+// go with the black ops through its conduit. The other kinds have the
+// Torrent, which holds more (the owner, 2026-12-27). The planner takes the kind id and gets its rules from here:
 //   freighters  jump freighters that carry the fuel
-//   packed      the freighter carries the two packed haulers
+//   packed      the freighter carries its haulers, packed
 //   anywhere    a stop can be any low or null security system (a covert
 //               cyno), not only a system with a friendly dock
 //   midpoints   'any': a jump between stops can end in any low or null
@@ -84,7 +89,7 @@ export const KINDS = [
     packed: true,
     anywhere: false,
     midpoints: 'docks',
-    haulers: ['Torrent', 'Deluge'],
+    haulers: ['Torrent'],
     maxLy: null,
     cynos: 'characters',
     planned: true,
@@ -97,7 +102,7 @@ export const KINDS = [
     packed: true,
     anywhere: false,
     midpoints: 'docks',
-    haulers: ['Torrent', 'Deluge'],
+    haulers: ['Torrent'],
     maxLy: null,
     cynos: 'characters',
     planned: true,
@@ -142,8 +147,6 @@ export const PACKAGED = { Torrent: 20000, Deluge: 20000 }
 
 export const DEFAULT_SETTINGS = {
   kind: DEFAULT_KIND,
-  haulerSpace: 40000, // packaged Torrent + Deluge, 20,000 m³ each
-  holds: { Torrent: 60000, Deluge: 30000 },
   maxGates: 2,
   maxLy: 10,
   home: 'C-J6MT',
@@ -151,23 +154,27 @@ export const DEFAULT_SETTINGS = {
   beamWidth: 60,
   maxMissionTasks: 8,
   nodeLimit: 200000,
-  upwellHauler: 5, // level of Upwell Hauler of the Deluge pilot
+  upwellHauler: 5, // level of Upwell Hauler of the hauler pilots
 }
 
-// The fuel that one mission of a kind carries: its freighters, less the two
+// The haulers that go packed in the freighter of a kind, and their space.
+export const packedHaulers = (kind) => (kind?.packed ? kind.haulers : [])
+const packedSpace = pipe(packedHaulers, map(prop(__, PACKAGED)), sum)
+
+// The fuel that one mission of a kind carries: its freighters, less the
 // packed haulers; with no freighter, one Deluge load.
 export const fuelCapacity = (settings) => {
   const kind = kindById(settings.kind)
   if (!kind?.planned) throw new Error(`no planner rules for the mission kind ${settings.kind}`)
   if (kind.freighters === 0) return delugeHold(settings.upwellHauler ?? 5)
-  return kind.freighters * FREIGHTER_HOLD - (kind.packed ? settings.haulerSpace : 0)
+  return kind.freighters * FREIGHTER_HOLD - packedSpace(kind)
 }
 
-// The holds of the haulers of a kind. The Deluge alone (black ops kinds) has
-// its infrastructure hold with the skill.
-export const haulerHolds = (settings) => {
-  const kind = kindById(settings.kind)
-  return kind?.packed === false
-    ? { Deluge: delugeHold(settings.upwellHauler ?? 5) }
-    : settings.holds
-}
+// The holds of the haulers of a kind, with the skill of the pilot.
+export const haulerHolds = (settings) =>
+  fromPairs(
+    map(
+      (ship) => [ship, haulerHold(ship, settings.upwellHauler ?? 5)],
+      kindById(settings.kind)?.haulers ?? [],
+    ),
+  )

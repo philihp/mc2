@@ -52,10 +52,8 @@ export const defaults = () => ({
   kind: DEFAULT_KIND,
   home: DEFAULT_SETTINGS.home,
   returnVia: DEFAULT_SETTINGS.returnVia,
-  holds: { ...DEFAULT_SETTINGS.holds },
-  haulerSpace: DEFAULT_SETTINGS.haulerSpace,
-  // Upwell Hauler of the Deluge pilot: the infrastructure hold in the black
-  // ops kinds is 30,000 m³ and 10% more for each level.
+  // Upwell Hauler of the hauler pilots: an infrastructure hold has 10% more
+  // for each level.
   upwellHauler: DEFAULT_SETTINGS.upwellHauler,
   // The RC2 name the pilot flies as, selected on Fly. Fly shows the tasks that
   // this name holds.
@@ -78,14 +76,15 @@ export const loadSettings = () => {
   const saved = read(SETTINGS) ?? {}
   const base = defaults()
   // The first builds kept a list of RC2 names; the first one is the pilot.
-  const { missionSize: _old, rc2Names, ...rest } = saved
+  // holds and haulerSpace were settings before the holds came from the skill.
+  const { missionSize: _old, holds: _holds, haulerSpace: _space, rc2Names, ...rest } = saved
   if (rest.pilot === undefined && Array.isArray(rc2Names)) rest.pilot = rc2Names[0] ?? null
   // The first builds could read characters with EVE logins in the extension.
   if (rest.characterSource === 'esi') rest.characterSource = 'none'
   // A saved ID that is one of the two known IDs follows the default, so the
   // site changes to the store ID without the pilot changing a setting.
   if (KNOWN_IDS.includes(rest.extensionId)) delete rest.extensionId
-  return { ...base, ...rest, kind: kindOf(saved), holds: { ...base.holds, ...saved.holds } }
+  return { ...base, ...rest, kind: kindOf(saved) }
 }
 
 export const saveSettings = (settings) => write(SETTINGS, settings)
@@ -95,8 +94,6 @@ export const plannerSettings = (s, kind) => ({
   kind,
   home: s.home,
   returnVia: s.returnVia,
-  holds: s.holds,
-  haulerSpace: s.haulerSpace,
   upwellHauler: s.upwellHauler ?? 5,
 })
 
