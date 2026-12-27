@@ -72,10 +72,16 @@ accounts:
 
 | Kind                                   | Fuel goes in                                                                                 | Jumps                                 | Stops                           | Cynos                 |
 | -------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------- | --------------------- |
-| 2 jump freighters, 1 account for cynos | 2 × 350,000 m³, less the packed Torrent                                                      | the "Max LY" setting, docks only      | docks                           | cyno characters       |
-| 1 jump freighter, 2 accounts for cynos | 350,000 m³, less the packed Torrent                                                          | the setting, docks only               | docks                           | cyno characters       |
+| 2 jump freighters, 1 account for cynos | 2 freighter holds, less the packed Torrent                                                   | the "Max LY" setting, docks only      | docks                           | cyno characters       |
+| 1 jump freighter, 2 accounts for cynos | 1 freighter hold, less the packed Torrent                                                    | the setting, docks only               | docks                           | cyno characters       |
 | Black ops, Deluge, covert ops          | one Deluge infrastructure hold: 30,000 m³ and 10% for each level of Upwell Hauler (Settings) | 8 LY, any low or null security system | any low or null security system | one covert ops pilot  |
-| Black ops, jump freighter, Deluge      | 350,000 m³, no packed haulers                                                                | 8 LY, any low or null security system | docks                           | the Deluge, from home |
+| Black ops, jump freighter, Deluge      | 1 freighter hold, no packed haulers                                                          | 8 LY, any low or null security system | docks                           | the Deluge, from home |
+
+A freighter hold comes from the Ships settings: the hull (Rhea, Anshar, Ark or
+Nomad), 5% for each level of the freighter skill of its race, and three cargo
+expanders (none, Expanded Cargohold II or ORE Expanded Cargohold), which
+multiply. The default is a Rhea at level 5 with three Expanded Cargohold II:
+373,080 m³.
 
 In the two black ops kinds the Deluge takes the fuel to the structures. A task
 that is more than one Deluge load is not planned in the kind with a covert ops.

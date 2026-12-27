@@ -55,6 +55,11 @@ export const defaults = () => ({
   // Upwell Hauler of the hauler pilots: an infrastructure hold has 10% more
   // for each level.
   upwellHauler: DEFAULT_SETTINGS.upwellHauler,
+  // The jump freighter: its hull, the level of the freighter skill of its
+  // race, and the cargo expanders in its low slots.
+  freighter: DEFAULT_SETTINGS.freighter,
+  freighterLevel: DEFAULT_SETTINGS.freighterLevel,
+  expander: DEFAULT_SETTINGS.expander,
   // The RC2 name the pilot flies as, selected on Fly. Fly shows the tasks that
   // this name holds.
   pilot: null,
@@ -95,6 +100,9 @@ export const plannerSettings = (s, kind) => ({
   home: s.home,
   returnVia: s.returnVia,
   upwellHauler: s.upwellHauler ?? 5,
+  freighter: s.freighter,
+  freighterLevel: s.freighterLevel,
+  expander: s.expander,
 })
 
 // The last RC2 read, so that the page opens with data.
