@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -73,7 +74,26 @@ const serviceWorker = () => {
   }
 }
 
+// The commit of this build: Vercel gives it, and a local build asks git. A
+// build with neither (a copy of the files with no git) has no commit.
+const gitSha = () => {
+  try {
+    return execSync('git rev-parse HEAD', {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    return 'unknown'
+  }
+}
+const commitSha = () => process.env.VERCEL_GIT_COMMIT_SHA ?? gitSha()
+
 export default defineConfig({
+  // The home page shows when it was built and from which commit.
+  define: {
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __COMMIT_SHA__: JSON.stringify(commitSha()),
+  },
   plugins: [react(), csp(), serviceWorker()],
   worker: { format: 'es' },
   build: {
