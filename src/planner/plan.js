@@ -35,11 +35,7 @@ const sumBy = (k) => (xs) => sum(map(prop(k), xs))
 const resolveSystem = (m, value) =>
   typeof value === 'number' ? value : (systemIdByName(m, value) ?? null)
 
-export const mergeSettings = (settings = {}) => ({
-  ...DEFAULT_SETTINGS,
-  ...settings,
-  holds: { ...DEFAULT_SETTINGS.holds, ...settings.holds },
-})
+export const mergeSettings = (settings = {}) => ({ ...DEFAULT_SETTINGS, ...settings })
 
 // The planner has no time model. A mission costs, in this sequence of
 // importance: jumps, then hauler gates, then stops, then one for the mission

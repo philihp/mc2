@@ -72,8 +72,8 @@ accounts:
 
 | Kind                                   | Fuel goes in                                                                                 | Jumps                                 | Stops                           | Cynos                 |
 | -------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------- | --------------------- |
-| 2 jump freighters, 1 account for cynos | 2 × 350,000 m³, less the packed Torrent and Deluge                                           | the "Max LY" setting, docks only      | docks                           | cyno characters       |
-| 1 jump freighter, 2 accounts for cynos | 350,000 m³, less the packed haulers                                                          | the setting, docks only               | docks                           | cyno characters       |
+| 2 jump freighters, 1 account for cynos | 2 × 350,000 m³, less the packed Torrent                                                      | the "Max LY" setting, docks only      | docks                           | cyno characters       |
+| 1 jump freighter, 2 accounts for cynos | 350,000 m³, less the packed Torrent                                                          | the setting, docks only               | docks                           | cyno characters       |
 | Black ops, Deluge, covert ops          | one Deluge infrastructure hold: 30,000 m³ and 10% for each level of Upwell Hauler (Settings) | 8 LY, any low or null security system | any low or null security system | one covert ops pilot  |
 | Black ops, jump freighter, Deluge      | 350,000 m³, no packed haulers                                                                | 8 LY, any low or null security system | docks                           | the Deluge, from home |
 

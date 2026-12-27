@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { distanceById, loadMap } from '../src/planner/map.js'
 import { evaluator, plan, prepare, sortMissions } from '../src/planner/plan.js'
+import { fuelCapacity, haulerHolds } from '../src/config.js'
 import { dockSystems, openTasks } from '../src/rc2/tasks.js'
 import { citadelRow, gridMap, lineMap } from './fixtures/synthetic.js'
 import { rng, scenario } from '../src/demo/scenario.js'
@@ -314,4 +315,30 @@ test('black ops with a jump freighter: 350,000 m³, stops at docks, Deluge trips
       [11, 5],
     ],
   )
+})
+
+test('the haulers of each kind, with Upwell Hauler at level 5 and below', () => {
+  assert.deepEqual(haulerHolds({ kind: 'jf1', upwellHauler: 5 }), { Torrent: 90000 })
+  assert.deepEqual(haulerHolds({ kind: 'jf2', upwellHauler: 0 }), { Torrent: 60000 })
+  assert.deepEqual(haulerHolds({ kind: 'blops-jf', upwellHauler: 5 }), { Deluge: 45000 })
+  assert.deepEqual(haulerHolds({ kind: 'blops-covops', upwellHauler: 4 }), { Deluge: 42000 })
+})
+
+test('a jump freighter kind gives up the space of one packed Torrent', () => {
+  assert.equal(fuelCapacity({ kind: 'jf1' }), 330000)
+  assert.equal(fuelCapacity({ kind: 'jf2' }), 680000)
+  assert.equal(fuelCapacity({ kind: 'blops-jf' }), 350000)
+})
+
+test('a jump freighter mission flies Torrent trips of 90,000 m³', () => {
+  const m = lineMap(6, 1)
+  const result = plan({
+    tasks: [task(10, 3, 100000)],
+    dockSystems: [dock(1), dock(2)],
+    map: m,
+    settings: { home: 1, kind: 'jf1' },
+    now,
+  })
+  const [run] = result.missions[0].stops.flatMap((s) => s.runs)
+  assert.deepEqual([run.ship, run.trips], ['Torrent', 2])
 })

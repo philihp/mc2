@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DAY, FREIGHTER_HOLD, URGENT_DAYS, kindById } from '../config.js'
+import { DAY, FREIGHTER_HOLD, URGENT_DAYS, kindById, packedHaulers } from '../config.js'
 import { cargoLists, cargoText } from '../planner/cargo.js'
 import { CopyButton, Gray, Green, Grid, Layout, Red } from './bits.jsx'
 import { CynoLine } from './Cyno.jsx'
@@ -230,7 +230,7 @@ export function Cargo({ mission, tasks }) {
   const kind = kindById(mission.kind)
   const deluge = kind?.freighters === 0
   const hold = deluge ? mission.capacity : FREIGHTER_HOLD
-  const lists = cargoLists(mission, { hold, packed: kind?.packed !== false })
+  const lists = cargoLists(mission, { hold, packed: packedHaulers(kind) })
   const estimate = mission.tasks.some((id) => tasks.get(id)?.estimate)
   return (
     <section>

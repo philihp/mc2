@@ -1,5 +1,5 @@
 import { MAX_UNNAMED_CYNOS } from '../cyno/apply.js'
-import { delugeHold } from '../config.js'
+import { haulerHold } from '../config.js'
 import { Gray, Red } from './bits.jsx'
 import { defaults } from './settings.js'
 
@@ -33,20 +33,6 @@ const Text = ({ id, label, value, onChange }) => (
       spellCheck="false"
       onChange={(e) => onChange(e.target.value)}
     />
-  </Row>
-)
-
-const Volume = ({ id, label, value, onChange }) => (
-  <Row id={id} label={label}>
-    <input
-      id={id}
-      type="number"
-      min="0"
-      step="1000"
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-    />{' '}
-    m³
   </Row>
 )
 
@@ -196,7 +182,6 @@ export function SettingsPanel({
   names,
 }) {
   const set = (patch) => onChange({ ...s, ...patch })
-  const hold = (ship) => (v) => set({ holds: { ...s.holds, [ship]: v } })
   return (
     <section aria-label="Settings">
       <h2>Settings</h2>
@@ -211,25 +196,7 @@ export function SettingsPanel({
           />
         </Group>
         <Group title="Ships">
-          <Volume
-            id="torrent"
-            label="Torrent hold"
-            value={s.holds.Torrent}
-            onChange={hold('Torrent')}
-          />
-          <Volume
-            id="deluge"
-            label="Deluge hold"
-            value={s.holds.Deluge}
-            onChange={hold('Deluge')}
-          />
-          <Volume
-            id="space"
-            label="Space for the two haulers"
-            value={s.haulerSpace}
-            onChange={(haulerSpace) => set({ haulerSpace })}
-          />
-          <Row id="upwell" label="Upwell Hauler (black ops kinds)">
+          <Row id="upwell" label="Upwell Hauler">
             <select
               id="upwell"
               value={s.upwellHauler ?? 5}
@@ -237,7 +204,8 @@ export function SettingsPanel({
             >
               {[0, 1, 2, 3, 4, 5].map((level) => (
                 <option key={level} value={level}>
-                  level {level} · {n(delugeHold(level))} m³
+                  level {level} · Torrent {n(haulerHold('Torrent', level))} m³ · Deluge{' '}
+                  {n(haulerHold('Deluge', level))} m³
                 </option>
               ))}
             </select>
