@@ -1,9 +1,10 @@
 import { MAX_UNNAMED_CYNOS } from '../cyno/apply.js'
-import { haulerHold } from '../config.js'
+import { EXPANDERS, FREIGHTERS, LOW_SLOTS, freighterHold, haulerHold } from '../config.js'
 import { Gray, Red } from './bits.jsx'
 import { defaults } from './settings.js'
 
 const n = (x) => Math.round(x).toLocaleString('en-US')
+const LEVELS = [0, 1, 2, 3, 4, 5]
 
 // One row of a settings table: the label, then the input.
 const Row = ({ id, label, children }) => (
@@ -182,6 +183,7 @@ export function SettingsPanel({
   names,
 }) {
   const set = (patch) => onChange({ ...s, ...patch })
+  const freighter = s.freighter in FREIGHTERS ? s.freighter : 'Ark'
   return (
     <section aria-label="Settings">
       <h2>Settings</h2>
@@ -202,10 +204,53 @@ export function SettingsPanel({
               value={s.upwellHauler ?? 5}
               onChange={(e) => set({ upwellHauler: Number(e.target.value) })}
             >
-              {[0, 1, 2, 3, 4, 5].map((level) => (
+              {LEVELS.map((level) => (
                 <option key={level} value={level}>
-                  level {level} · Torrent {n(haulerHold('Torrent', level))} m³ · Deluge{' '}
-                  {n(haulerHold('Deluge', level))} m³
+                  level {level}
+                </option>
+              ))}
+            </select>{' '}
+            <Gray>
+              Torrent {n(haulerHold('Torrent', s.upwellHauler ?? 5))} m³ · Deluge{' '}
+              {n(haulerHold('Deluge', s.upwellHauler ?? 5))} m³
+            </Gray>
+          </Row>
+          <Row id="freighter" label="Jump freighter">
+            <select
+              id="freighter"
+              value={freighter}
+              onChange={(e) => set({ freighter: e.target.value })}
+            >
+              {Object.keys(FREIGHTERS).map((ship) => (
+                <option key={ship} value={ship}>
+                  {ship}
+                </option>
+              ))}
+            </select>{' '}
+            <Gray>{n(freighterHold(s))} m³</Gray>
+          </Row>
+          <Row id="freighter-level" label={FREIGHTERS[freighter].skill}>
+            <select
+              id="freighter-level"
+              value={s.freighterLevel ?? 5}
+              onChange={(e) => set({ freighterLevel: Number(e.target.value) })}
+            >
+              {LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  level {level}
+                </option>
+              ))}
+            </select>
+          </Row>
+          <Row id="expander" label="Cargo expanders">
+            <select
+              id="expander"
+              value={s.expander ?? 't2'}
+              onChange={(e) => set({ expander: e.target.value })}
+            >
+              {Object.entries(EXPANDERS).map(([id, { name }]) => (
+                <option key={id} value={id}>
+                  {id === 'none' ? name : `${LOW_SLOTS} × ${name}`}
                 </option>
               ))}
             </select>

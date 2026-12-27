@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { distanceById, loadMap } from '../src/planner/map.js'
 import { evaluator, plan, prepare, sortMissions } from '../src/planner/plan.js'
-import { fuelCapacity, haulerHolds } from '../src/config.js'
+import { freighterHold, fuelCapacity, haulerHolds, missionFreighterHold } from '../src/config.js'
 import { dockSystems, openTasks } from '../src/rc2/tasks.js'
 import { citadelRow, gridMap, lineMap } from './fixtures/synthetic.js'
 import { demoTasks, rng, scenario } from '../src/demo/scenario.js'
@@ -291,7 +291,7 @@ test('the Upwell Hauler level sets the Deluge load of the black ops kind', () =>
   assert.equal(low.unplanned[0].reason, 'more than one Deluge load')
 })
 
-test('black ops with a jump freighter: 350,000 m³, stops at docks, Deluge trips of 45,000 m³', () => {
+test('black ops with a jump freighter: one freighter hold, stops at docks, Deluge trips of 45,000 m³', () => {
   const m = lineMap(12, 3)
   const result = plan({
     tasks: [task(10, 5, 100000), task(11, 6, 200000)],
@@ -300,7 +300,7 @@ test('black ops with a jump freighter: 350,000 m³, stops at docks, Deluge trips
     settings: { home: 1, kind: 'blops-jf' },
     now,
   })
-  assert.equal(result.capacity, 350000)
+  assert.equal(result.capacity, 349763)
   const [mission] = result.missions
   assert.deepEqual(mission.tasks, [10, 11])
   assert.ok(mission.legs.every((l) => l.ly <= 8))
@@ -325,9 +325,9 @@ test('the haulers of each kind, with Upwell Hauler at level 5 and below', () => 
 })
 
 test('a jump freighter kind gives up the space of one packed Torrent', () => {
-  assert.equal(fuelCapacity({ kind: 'jf1' }), 330000)
-  assert.equal(fuelCapacity({ kind: 'jf2' }), 680000)
-  assert.equal(fuelCapacity({ kind: 'blops-jf' }), 350000)
+  assert.equal(fuelCapacity({ kind: 'jf1' }), 329763)
+  assert.equal(fuelCapacity({ kind: 'jf2' }), 679526)
+  assert.equal(fuelCapacity({ kind: 'blops-jf' }), 349763)
 })
 
 test('a jump freighter mission flies Torrent trips of 90,000 m³', () => {
@@ -347,4 +347,17 @@ test('the demo: Plan has all the tasks, and Fly has the tasks of its one mission
   const all = [{ id: 1 }, { id: 2 }, { id: 3 }]
   assert.deepEqual(demoTasks(all, {}), all)
   assert.deepEqual(demoTasks(all, { fly: true, tasks: [{ id: 2 }] }), [{ id: 2 }])
+})
+
+test('the freighter hold: the hull, 5% for each skill level, and three expanders that multiply', () => {
+  assert.equal(freighterHold(), 349763)
+  assert.equal(freighterHold({ freighter: 'Ark', freighterLevel: 5, expander: 't2' }), 349763)
+  assert.equal(freighterHold({ freighter: 'Rhea', freighterLevel: 5, expander: 'ore' }), 386404)
+  assert.equal(freighterHold({ freighter: 'Nomad', freighterLevel: 4, expander: 'none' }), 158400)
+  assert.equal(freighterHold({ freighter: 'Anshar', freighterLevel: 0, expander: 't2' }), 284992)
+  assert.equal(freighterHold({ freighter: undefined, expander: 'unknown' }), 349763)
+  const rhea = { kind: 'jf2', freighter: 'Rhea', freighterLevel: 5, expander: 'ore' }
+  assert.equal(fuelCapacity(rhea), 2 * 386404 - 20000)
+  assert.equal(missionFreighterHold({ kind: 'jf2', capacity: fuelCapacity(rhea) }), 386404)
+  assert.equal(missionFreighterHold({ kind: 'blops-covops', capacity: 45000 }), null)
 })

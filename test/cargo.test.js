@@ -19,11 +19,11 @@ test('one freighter: fuel blocks, gas and the packed Torrent', () => {
 test('two freighters: the first is full, the second has the rest of the blocks', () => {
   const lists = cargoLists({ blocks: 127925, gas: 390400 })
   assert.equal(lists.length, 2)
-  assert.equal(lists[0].items[0].quantity, 65219)
+  assert.equal(lists[0].items[0].quantity, 65171)
   assert.ok(lists[0].m3 <= 350000)
   assert.deepEqual(
     lists[1].items.map((x) => [x.item, x.quantity]),
-    [['Fuel Block', 62706]],
+    [['Fuel Block', 62754]],
   )
 })
 
