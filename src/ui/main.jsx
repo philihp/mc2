@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import Welcome from '../welcome/Welcome.jsx'
+import { useScheme } from './ink.js'
 import { extensionPresent, rememberPresence, rememberedPresence, screenOf } from './presence.js'
 import { loadSettings } from './settings.js'
 import { withTransition } from './transition.js'
@@ -12,6 +13,7 @@ const DEMO = new URLSearchParams(globalThis.location?.search ?? '').has('demo')
 // The root page: the home page until the extension is installed, then the Plan
 // and Fly modes. ?demo always opens the app.
 function Root() {
+  useScheme()
   const [present, setPresent] = useState(rememberedPresence)
   useEffect(() => {
     if (DEMO) return

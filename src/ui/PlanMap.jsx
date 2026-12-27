@@ -8,16 +8,35 @@ import { INK } from './ink.js'
 import { countParts } from './MissionCard.jsx'
 import { canTransition, transitionName } from './transition.js'
 
+// Getters: INK changes with the system color scheme.
 const C = {
-  gate: INK.gate,
-  dot: INK.dot,
-  region: INK.muted,
-  line: INK.line,
-  text: INK.text,
-  muted: INK.muted,
-  panel: INK.page,
-  urgent: INK.urgent,
-  cyno: INK.ok,
+  get gate() {
+    return INK.gate
+  },
+  get dot() {
+    return INK.dot
+  },
+  get region() {
+    return INK.muted
+  },
+  get line() {
+    return INK.line
+  },
+  get text() {
+    return INK.text
+  },
+  get muted() {
+    return INK.muted
+  },
+  get panel() {
+    return INK.page
+  },
+  get urgent() {
+    return INK.urgent
+  },
+  get cyno() {
+    return INK.ok
+  },
 }
 
 // The frame of the map moves from the old box to the new box.
