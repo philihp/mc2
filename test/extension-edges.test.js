@@ -214,6 +214,7 @@ test('Edencom Link characters: refused, failed and unreachable', async () => {
   const calls = []
   await ask(async (url, init) => (calls.push(init), { ok: true, json: async () => ({}) }))
   assert.deepEqual(calls[0], {
+    credentials: 'omit',
     headers: { authorization: 'Bearer t1', accept: 'application/json' },
   })
 })
