@@ -60,7 +60,7 @@ self.onmessage = ({ data }) => {
     const characters = demo
       ? demoCharacters(m, { now, tasks: input.tasks })
       : (data.characters ?? [])
-    const result = withCynos(m, planned, characters, now)
+    const result = withCynos(m, planned, characters, now, demo ? 0 : (data.cynoCount ?? 0))
     const tasks = new Map(input.tasks.map((t) => [t.id, t]))
     const shown = planSystems(result, tasks, result.home)
     self.postMessage({

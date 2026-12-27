@@ -538,6 +538,7 @@ export function FlyPage({
     data?.fetchedAt,
     plannerSettings(settings, settings.kind),
     (characters ?? []).map((c) => [c.id, c.systemId]),
+    settings.cynoCount,
   ])
   useEffect(() => {
     if (!planInput || (!demo && !data)) return undefined
@@ -550,6 +551,7 @@ export function FlyPage({
       dockSystems: data?.docks ?? [],
       settings: plannerSettings(settings, settings.kind),
       characters,
+      cynoCount: settings.cynoCount,
       now: data?.fetchedAt ?? now,
       start: planInput.start,
     }).then((a) => {

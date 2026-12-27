@@ -103,3 +103,38 @@ test('the black ops kinds: one covert ops pilot, or the Deluge from home', async
   assert.equal(deluge.cynos[0].name, 'Deluge')
   assert.equal(cynosFor(m, { kind: 'jf1', legs }, [], now, 1), null)
 })
+
+test('with no character list, the counted cyno characters take the gates from home', async () => {
+  const { cynosFor, unnamedCynos } = await import('../src/cyno/apply.js')
+  const legs = [{ to: 10 }, { to: 12 }]
+  const two = cynosFor(m, { kind: 'jf1', legs }, [], now, 1, 2)
+  // On a line, cyno 1 walks on from the first jump: fewer gates than cyno 2.
+  assert.deepEqual(
+    two.cynos.map((c) => c.name),
+    ['cyno 1', 'cyno 1'],
+  )
+  assert.equal(two.gates, 9 + 2)
+  const back = cynosFor(m, { kind: 'jf1', legs: [{ to: 10 }, { to: 2 }] }, [], now, 1, 2)
+  assert.deepEqual(
+    back.cynos.map((c) => c.name),
+    ['cyno 1', 'cyno 2'],
+  )
+  assert.equal(two.cynos[0].move, 'gates')
+  assert.equal(two.cynos[0].path[0], 1)
+  assert.equal(two.missing, 0)
+  // A list of characters wins over the count.
+  const named = cynosFor(m, { kind: 'jf1', legs }, [who(1, 10)], now, 1, 2)
+  assert.equal(named.cynos[0].characterId, 1)
+  // No names, no clones, distinct ids, and a sane count.
+  const u = unnamedCynos(3, 1)
+  assert.deepEqual(
+    u.map((c) => c.id),
+    [-2, -3, -4],
+  )
+  assert.ok(
+    u.every((c) => c.systemId === 1 && c.cloneSystemIds.length === 0 && c.homeSystemId === null),
+  )
+  assert.equal(unnamedCynos(-1, 1).length, 0)
+  assert.equal(unnamedCynos(99, 1).length, 10)
+  assert.equal(unnamedCynos('x', 1).length, 0)
+})
