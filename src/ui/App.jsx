@@ -1,4 +1,3 @@
-import { demoClaim } from '../demo/scenario.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { KINDS } from '../config.js'
 import { edencomCharacters } from '../cyno/characters.js'
@@ -137,9 +136,6 @@ export default function App() {
   const [lastAnswer, setLastAnswer] = useState(false)
   const [plans, setPlans] = useState(() => (DEMO ? {} : loadPlans()))
   const [characters, setCharacters] = useState(() => (DEMO ? null : loadCharacters()))
-  // The tasks that the pilot of the demo claimed. The ref is for refresh.
-  const [demoTasksHeld, setDemoTasksHeld] = useState([])
-  const demoHeld = useRef([])
   const [charConn, setCharConn] = useState({ status: 'idle' })
   const [selected, setSelected] = useState(null)
   // A count of the selected mission that shows its part on the map.
@@ -186,10 +182,7 @@ export default function App() {
   const refresh = useCallback(async () => {
     setConn({ status: 'loading' })
     if (DEMO) {
-      setData((d) => ({
-        ...(d ?? { demo: true, fetchedAt: Date.now(), tasks: [], docks: [] }),
-        claimed: demoHeld.current.map((t) => t.id),
-      }))
+      setData((d) => d ?? { demo: true, fetchedAt: Date.now(), tasks: [], docks: [] })
       return setConn({ status: 'ok' })
     }
     const answer = await loadRc2(settings.extensionId)
@@ -225,7 +218,6 @@ export default function App() {
   const planKey = JSON.stringify([
     data?.fetchedAt,
     data?.demo,
-    data?.claimed,
     plannerSettings(settings, ''),
     characters?.fetchedAt,
     cynos.map((c) => c.id),
@@ -242,7 +234,6 @@ export default function App() {
           if (plans.key === planKey && plans[k] && !plans[k].error) return
           const answer = await runPlanner({
             demo: data.demo === true,
-            claimed: data.claimed,
             tasks: data.tasks,
             dockSystems: data.docks,
             settings: plannerSettings(settings, k),
@@ -322,21 +313,24 @@ export default function App() {
 
   const held = DEMO ? null : heldBy(data?.assigned ?? [], settings.pilot)
 
-  // A demo claim waits a moment, as the extension window does, and sends nothing.
-  const claimDemo = async (ids) => {
-    await new Promise((done) => setTimeout(done, 1200))
-    const next = [...demoHeld.current, ...ids.map((id) => tasks.get(id)).filter(Boolean)]
-    demoHeld.current = next
-    setDemoTasksHeld(next)
-    return demoClaim(ids)
-  }
+  // The demo shows one mission in Fly: the pilot of the demo holds the tasks
+  // of the first mission of the plan. It has no mission list.
+  const demoHeld = useMemo(
+    () =>
+      DEMO
+        ? (current?.result?.missions?.[0]?.tasks ?? []).map((id) => tasks.get(id)).filter(Boolean)
+        : [],
+    [current, tasks],
+  )
+  const mode = DEMO ? 'fly' : route.mode
 
   const content = (() => {
-    if (route.mode === 'fly')
+    if (DEMO && demoHeld.length === 0) return <Planning />
+    if (mode === 'fly')
       return (
         <FlyPage
           demo={DEMO}
-          demoHeld={demoTasksHeld}
+          demoHeld={demoHeld}
           data={data}
           settings={settings}
           runPlanner={runPlanner}
@@ -345,8 +339,7 @@ export default function App() {
           side={problem}
           onPilot={(pilot) => withTransition(() => update({ ...settings, pilot }))}
           onEnd={() => {
-            demoHeld.current = []
-            setDemoTasksHeld([])
+            if (DEMO) return
             window.location.hash = ''
             refresh()
           }}
@@ -366,8 +359,8 @@ export default function App() {
           view={current.view}
           now={clock}
           side={problem}
-          canClaim={DEMO || conn.status !== 'no-extension'}
-          onClaim={(ids) => (DEMO ? claimDemo(ids) : claimTasks(settings.extensionId, ids))}
+          canClaim={conn.status !== 'no-extension'}
+          onClaim={(ids) => claimTasks(settings.extensionId, ids)}
           onPlanAgain={() => {
             openMission(null)
             refresh()
@@ -480,7 +473,7 @@ export default function App() {
   return (
     <>
       <Header
-        mode={route.mode}
+        mode={DEMO ? null : mode}
         heldCount={held?.length ?? null}
         marks={[
           ...connectionMarks({ conn, data, clock, demo: DEMO, lastAnswer }),

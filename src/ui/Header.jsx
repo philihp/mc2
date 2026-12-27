@@ -50,7 +50,7 @@ export function Header({ mode, heldCount, marks, busy, onRefresh, settingsOpen, 
   return (
     <header style={{ viewTransitionName: transitionName('part', 'header') }}>
       <h1>Mission Control</h1>
-      <ModeSwitch mode={mode} heldCount={heldCount} />
+      {mode && <ModeSwitch mode={mode} heldCount={heldCount} />}
       <p>
         <Connections marks={marks} />{' '}
         <button type="button" onClick={onRefresh} disabled={busy}>

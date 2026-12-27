@@ -92,10 +92,6 @@ export const demoCharacters = (m, { seed = 3, count = 6, now, tasks = [] } = {})
   }))
 }
 
-// The tasks of a demo plan. In Fly these are the tasks that the pilot of the
-// demo claimed. In Plan these are all the tasks less the claimed ones.
-export const demoTasks = (all, { fly, tasks = [], claimed = [] }) =>
-  fly ? tasks : all.filter((t) => !claimed.includes(t.id))
-
-// The answer of a demo claim: each task is claimed. Nothing goes to RC2.
-export const demoClaim = (ids) => ({ ok: true, data: ids.map((id) => ({ id, ok: true })) })
+// The tasks of a demo plan. Plan has all the tasks. Fly has the tasks of the
+// one mission that the demo shows.
+export const demoTasks = (all, { fly, tasks = [] }) => (fly ? tasks : all)
