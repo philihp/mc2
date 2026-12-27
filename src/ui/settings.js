@@ -65,6 +65,9 @@ export const defaults = () => ({
   characterSource: 'none',
   // The ids of the characters that do not light cynos.
   cynoOff: [],
+  // With no character list: how many characters the pilot can use as cynos.
+  // They have no names and take the gates from home.
+  cynoCount: 0,
 })
 
 // The first builds kept a size in m³ in place of a kind.

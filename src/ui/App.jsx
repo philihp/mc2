@@ -221,6 +221,7 @@ export default function App() {
     plannerSettings(settings, ''),
     characters?.fetchedAt,
     cynos.map((c) => c.id),
+    settings.cynoCount,
   ])
   useEffect(() => {
     if (!data) return undefined
@@ -237,6 +238,7 @@ export default function App() {
             dockSystems: data.docks,
             settings: plannerSettings(settings, k),
             characters: cynos,
+            cynoCount: settings.cynoCount,
             now: data.fetchedAt,
           })
           if (!live) return

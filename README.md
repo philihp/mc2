@@ -86,10 +86,12 @@ freighter; the table shows the default.
 
 Mission Control can find a cyno character for each jump. The character data
 comes from the pilot's Edencom Link account only; the extension never connects
-to EVE itself. In Settings, under "Character data", select Edencom Link and
-click "Connect Edencom Link". That opens
+to EVE itself. In Settings, under "Character data", select Edencom Link. When
+the pilot is signed in at edencom.link in the same Chrome profile, the extension
+reads `/api/character/status` with that session cookie. Without a session, click
+"Connect Edencom Link": that opens
 `https://edencom.link/account/connect/mission-control` in a window of the
-extension. The extension keeps the token and reads `/api/character/status`.
+extension, and the extension keeps the token and reads with it.
 The site gets only the data, which can be up to 6 hours old. No RC2 data goes to
 Edencom Link.
 
@@ -98,6 +100,10 @@ destination with the fewest gates: it is there now, it takes the gates, it does
 its clone jump (when the clone is ready), or it goes to its home station by the
 death clone. Each character does one clone jump and one death clone at most in
 a mission. Turn a character off in Settings to keep it out of the plan.
+
+With no character list, give the number of cyno characters in Settings
+("Cyno characters gating from C-J6MT"). They have no names. Each one starts at
+home and takes the gates, with no jump clone and no death clone.
 
 ## Build for the web
 

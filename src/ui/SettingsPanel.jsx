@@ -1,3 +1,4 @@
+import { MAX_UNNAMED_CYNOS } from '../cyno/apply.js'
 import { delugeHold } from '../config.js'
 import { Gray, Red } from './bits.jsx'
 import { defaults } from './settings.js'
@@ -78,11 +79,35 @@ function CharacterData({ s, set, characters, charConn, names, on }) {
           </label>
         ))}
       </p>
+      {list.length === 0 && (
+        <p>
+          <label htmlFor="cyno-count">Cyno characters gating from {s.home}:</label>{' '}
+          <input
+            id="cyno-count"
+            type="number"
+            min="0"
+            max={MAX_UNNAMED_CYNOS}
+            step="1"
+            value={s.cynoCount ?? 0}
+            onChange={(e) =>
+              set({
+                cynoCount: Math.max(
+                  0,
+                  Math.min(MAX_UNNAMED_CYNOS, Math.floor(Number(e.target.value)) || 0),
+                ),
+              })
+            }
+          />
+        </p>
+      )}
       {s.characterSource !== 'none' && (
         <div className="new">
           {charConn?.status === 'login' && (
             <p>
-              <Red>Edencom Link refused the token. Connect again.</Red>
+              <Red>
+                Sign in at <a href="https://edencom.link/account/login">edencom.link</a>, or connect
+                Edencom Link.
+              </Red>
             </p>
           )}
           {charConn?.status === 'error' && (

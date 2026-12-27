@@ -223,12 +223,27 @@ test('Edencom Link characters send the token as a Bearer header', async () => {
   assert.deepEqual(answer, { ok: true, data: { characters: [] } })
   assert.equal(calls[0].url, 'https://edencom.link/api/character/status')
   assert.equal(calls[0].init.headers.authorization, 'Bearer t1')
-  const none = await handle({ op: 'edencomCharacters' }, site, {
+  assert.equal(calls[0].init.credentials, 'omit')
+})
+
+test('Edencom Link characters with no token use the session cookie', async () => {
+  const calls = []
+  const ok = async (url, init) => (calls.push({ url, init }), jsonRes(200, { characters: [] }))
+  const answer = await handle({ op: 'edencomCharacters' }, site, {
     allowed,
     storage: memory(),
-    fetch,
+    fetch: ok,
   })
-  assert.equal(none.status, 401)
+  assert.deepEqual(answer, { ok: true, data: { characters: [] } })
+  assert.equal(calls[0].init.credentials, 'include')
+  assert.equal(calls[0].init.headers.authorization, undefined)
+  const out = await handle({ op: 'edencomCharacters' }, site, {
+    allowed,
+    storage: memory(),
+    fetch: async () => jsonRes(401, { error: 'Not signed in and no api token' }),
+  })
+  assert.equal(out.status, 401)
+  assert.equal(out.error, 'not signed in to Edencom Link')
 })
 
 test('the EVE login operations are gone: the extension never talks to EVE', async () => {

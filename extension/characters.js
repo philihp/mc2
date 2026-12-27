@@ -1,7 +1,8 @@
 // The character operations of the extension: the pilot's Edencom Link
 // account. Edencom Link reads the characters from EVE; the extension never
-// talks to EVE itself. The token stays in the storage of the extension. The
-// site gets only the character data.
+// talks to EVE itself. It reads them with the pilot's edencom.link session
+// cookie, or with a token from the connect page, which stays in the storage of
+// the extension. The site gets only the character data.
 //
 // deps: { fetch, storage: { get(key), set(key, value), remove(key) },
 //         authFlow(url) → the redirect URL, redirect(path) → the callback URL,
@@ -27,6 +28,7 @@ import {
   converge,
   equals,
   identity,
+  ifElse,
   invoker,
   nAry,
   not,
@@ -39,7 +41,6 @@ import {
   slice,
   tryCatch,
   unary,
-  when,
 } from 'ramda'
 
 import { answered, attempt, failing, promised, railway, remember, resolved, succeed } from './fp.js'
@@ -113,28 +114,47 @@ const edencomConnect = railway([
   ),
 ])
 
-// context → the request for the character data.
-const statusRequest = pipe(
-  path(['saved', 'token']),
-  concat('Bearer '),
-  objOf('authorization'),
-  mergeLeft({ accept: 'application/json' }),
-  objOf('headers'),
+const savedToken = path(['saved', 'token'])
+const ACCEPT = { accept: 'application/json' }
+
+// context → the request for the character data. With a token, the token
+// decides. Without one, the pilot's edencom.link session cookie: the extension
+// has host permission for edencom.link, so the browser sends it.
+const statusRequest = ifElse(
+  savedToken,
+  pipe(
+    savedToken,
+    concat('Bearer '),
+    objOf('authorization'),
+    mergeLeft(ACCEPT),
+    objOf('headers'),
+    mergeLeft({ credentials: 'omit' }),
+  ),
+  always({ credentials: 'include', headers: ACCEPT }),
+)
+
+// context → response → the answer, with the reason for a 401 that fits the way
+// the request was made.
+const statusAnswer = ifElse(
+  savedToken,
+  always(answered('Edencom Link refused the token', 'Edencom Link')),
+  always(answered('not signed in to Edencom Link', 'Edencom Link')),
 )
 
 const edencomCharacters = railway([
   pipe(objOf('deps'), resolved),
   remember('saved', pipe(path(['deps', 'storage']), invoker(1, 'get')('edencom'))),
-  when(pipe(path(['saved', 'token']), not), failing(401, 'Edencom Link is not connected')),
   pipe(
-    promised(
-      converge(invoker(2, 'fetch'), [
-        always(`${EDENCOM}/api/character/status`),
-        statusRequest,
-        prop('deps'),
-      ]),
-    ),
-    andThen(answered('Edencom Link refused the token', 'Edencom Link')),
+    converge(andThen, [
+      statusAnswer,
+      promised(
+        converge(invoker(2, 'fetch'), [
+          always(`${EDENCOM}/api/character/status`),
+          statusRequest,
+          prop('deps'),
+        ]),
+      ),
+    ]),
     otherwise(failing(0, 'cannot reach Edencom Link')),
   ),
 ])
