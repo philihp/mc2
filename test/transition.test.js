@@ -7,17 +7,17 @@ const mission = { mode: 'plan', mission: 'm1' }
 const fly = { mode: 'fly', mission: null }
 const settings = { mode: 'settings', mission: null }
 
-test('a step into a mission or into Fly goes forward', () => {
-  assert.equal(routeKind(list, mission), 'forward')
-  assert.equal(routeKind(list, fly), 'forward')
-  assert.equal(routeKind(mission, fly), 'forward')
-  assert.equal(routeKind(fly, settings), 'forward')
+test('a panel that opens, closes or changes is a panel transition', () => {
+  assert.equal(routeKind(fly, list), 'panel')
+  assert.equal(routeKind(mission, fly), 'panel')
+  assert.equal(routeKind(fly, settings), 'panel')
+  assert.equal(routeKind(settings, list), 'panel')
+  assert.equal(routeKind(fly, mission, 'back'), 'panel')
 })
 
-test('a step out goes back', () => {
+test('in Dispatch, a step into a mission goes forward and a step out goes back', () => {
+  assert.equal(routeKind(list, mission), 'forward')
   assert.equal(routeKind(mission, list), 'back')
-  assert.equal(routeKind(fly, list), 'back')
-  assert.equal(routeKind(settings, mission), 'back')
 })
 
 test('a change at the same depth dissolves, unless a link gave a direction', () => {

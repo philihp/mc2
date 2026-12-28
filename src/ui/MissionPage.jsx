@@ -303,6 +303,12 @@ function Claim({ mission, tasks, claim, onRun, onPlanAgain, disabled }) {
           <button type="button" onClick={onPlanAgain}>
             Plan again
           </button>
+          {claimed > 0 && (
+            <>
+              {' '}
+              <a href="#/">Active Mission</a>
+            </>
+          )}
         </p>
       </>
     )
@@ -360,8 +366,9 @@ export function MissionPage({
   const summary = (
     <>
       <nav>
-        <a href="#/">« {missions.length} missions</a> | {link(index - 1, 'previous', 'back')} |{' '}
-        {index + 1} of {missions.length} | {link(index + 1, 'next', 'forward')}
+        <a href="#/dispatch">« {missions.length} missions</a> |{' '}
+        {link(index - 1, 'previous', 'back')} | {index + 1} of {missions.length} |{' '}
+        {link(index + 1, 'next', 'forward')}
       </nav>
       <div style={{ viewTransitionName: transitionName('mission', mission.id) }}>
         <h2>

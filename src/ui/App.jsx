@@ -9,7 +9,7 @@ import {
   loadCharacterData,
   loadRc2,
 } from '../rc2/client.js'
-import { assignedTasks, heldBy } from '../rc2/held.js'
+import { assignedTasks } from '../rc2/held.js'
 import { dockSystems, openTasks } from '../rc2/tasks.js'
 import { Gray, Grid, Layout, Red } from './bits.jsx'
 import { characterMark, connectionMarks, syncing } from './connections.js'
@@ -19,6 +19,7 @@ import { missionCounts } from './kinds.js'
 import { KindFieldset } from './KindTabs.jsx'
 import { MissionCard } from './MissionCard.jsx'
 import { MissionPage } from './MissionPage.jsx'
+import { Panel } from './Panel.jsx'
 import { PlanMap } from './PlanMap.jsx'
 import { SettingsPanel } from './SettingsPanel.jsx'
 import {
@@ -35,7 +36,7 @@ import {
   saveSnapshot,
 } from './settings.js'
 import { InstallHelp, LoginHelp, NoTasks, Planning, Rc2Error, Unplanned } from './States.jsx'
-import { routeKind, withTransition } from './transition.js'
+import { routeKind, transitionName, withTransition } from './transition.js'
 import { useNarrow } from './useNarrow.js'
 
 const DEMO = new URLSearchParams(globalThis.location?.search ?? '').has('demo')
@@ -87,15 +88,16 @@ const useClock = (ms) => {
   return now
 }
 
-// The page is in the address: #/fly, #/settings, or #/mission/<id> for an
-// open mission.
-// The browser's back button then goes back to the list.
+// The open panel is in the address: #/dispatch, #/mission/<id> for an open
+// mission in Dispatch, or #/settings. Any other address (#/, and #/fly of
+// older links) is the active mission with no panel. The browser's back
+// button then closes a panel.
 const routeFromHash = () => {
   const hash = globalThis.location?.hash ?? ''
-  if (hash === '#/fly') return { mode: 'fly', mission: null }
+  if (hash === '#/dispatch') return { mode: 'plan', mission: null }
   if (hash === '#/settings') return { mode: 'settings', mission: null }
   const match = /^#\/mission\/([\w-]+)$/.exec(hash)
-  return { mode: 'plan', mission: match ? match[1] : null }
+  return match ? { mode: 'plan', mission: match[1] } : { mode: 'fly', mission: null }
 }
 // Each change of the address is a transition. A link can set the direction
 // of the next one (the previous and the next mission).
@@ -119,7 +121,7 @@ const useRoute = () => {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   const go = useCallback((id) => {
-    window.location.hash = id ? `/mission/${id}` : ''
+    window.location.hash = id ? `/mission/${id}` : '/dispatch'
   }, [])
   const setHint = useCallback((direction) => {
     hint.current = direction
@@ -310,8 +312,6 @@ export default function App() {
       <Rc2Error error={conn.error} onRetry={refresh} />
     ) : null
 
-  const held = DEMO ? null : heldBy(data?.assigned ?? [], settings.pilot)
-
   // The demo shows one mission in Fly: the pilot of the demo holds the tasks
   // of the first mission of the plan. It has no mission list.
   const demoHeld = useMemo(
@@ -321,8 +321,31 @@ export default function App() {
         : [],
     [current, tasks],
   )
-  // The demo has no mission list: it opens on the active mission.
-  const mode = DEMO && route.mode !== 'settings' ? 'fly' : route.mode
+  // The demo has no mission list.
+  const mode = DEMO && route.mode === 'plan' ? 'fly' : route.mode
+  const closePanel = useCallback(() => {
+    window.location.hash = '/'
+  }, [])
+  // A panel opens at the top of the page. Esc closes it.
+  useEffect(() => {
+    if (mode === 'fly') return undefined
+    window.scrollTo(0, 0)
+    const onKey = (e) => {
+      if (e.key === 'Escape') closePanel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mode, closePanel])
+  // A panel starts below the header.
+  const headerRef = useRef(null)
+  const [headerHeight, setHeaderHeight] = useState(0)
+  useEffect(() => {
+    const el = headerRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(() => setHeaderHeight(el.offsetHeight))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   const characterActions = {
     refresh: refreshCharacters,
@@ -347,40 +370,44 @@ export default function App() {
     },
   }
 
-  const content = (() => {
-    if (mode === 'settings')
-      return (
-        <SettingsPanel
-          settings={settings}
-          onChange={update}
-          onRemoveStored={removeAll}
-          characters={DEMO ? null : characters}
-          charConn={charConn}
-          names={current?.names}
-          now={clock}
-          onCharacters={characterActions}
-        />
-      )
-    if (DEMO && demoHeld.length === 0) return <Planning />
-    if (mode === 'fly')
-      return (
-        <FlyPage
-          demo={DEMO}
-          demoHeld={demoHeld}
-          data={data}
-          settings={settings}
-          runPlanner={runPlanner}
-          characters={cynos}
-          now={clock}
-          side={problem}
-          onPilot={(pilot) => withTransition(() => update({ ...settings, pilot }))}
-          onEnd={() => {
-            if (DEMO) return
-            window.location.hash = ''
-            refresh()
-          }}
-        />
-      )
+  const settingsPanel = mode === 'settings' && (
+    <SettingsPanel
+      settings={settings}
+      onChange={update}
+      onRemoveStored={removeAll}
+      characters={DEMO ? null : characters}
+      charConn={charConn}
+      names={current?.names}
+      now={clock}
+      onCharacters={characterActions}
+    />
+  )
+
+  // The active mission: always the page under the panels.
+  const middle =
+    DEMO && demoHeld.length === 0 ? (
+      <Planning />
+    ) : (
+      <FlyPage
+        demo={DEMO}
+        demoHeld={demoHeld}
+        data={data}
+        settings={settings}
+        runPlanner={runPlanner}
+        characters={cynos}
+        now={clock}
+        side={problem}
+        onPilot={(pilot) => withTransition(() => update({ ...settings, pilot }))}
+        onEnd={() => {
+          if (DEMO) return
+          window.location.hash = ''
+          refresh()
+        }}
+      />
+    )
+
+  const dispatch = (() => {
+    if (mode !== 'plan') return null
     if (!data) return problem ?? <Planning />
     if (!data.demo && data.tasks.length === 0) return problem ?? <NoTasks onRetry={refresh} />
     if (current?.result && openIndex >= 0)
@@ -509,23 +536,47 @@ export default function App() {
 
   return (
     <>
-      <Header
-        mode={mode}
-        demo={DEMO}
-        heldCount={held?.length ?? null}
-        marks={[
-          ...connectionMarks({ conn, data, clock, demo: DEMO, lastAnswer }),
-          characterMark({ source, charConn, characters, clock, demo: DEMO }),
-        ].filter(Boolean)}
-        sync={syncing({ conn, charConn, demo: DEMO })}
-        showWelcome={DEMO || conn.status === 'no-extension'}
-        onRefresh={() => {
-          refresh()
-          refreshCharacters()
+      {/* Above the dim area of a panel, to the edges of the window (the
+          default margin of the body is 8px). */}
+      <div
+        ref={headerRef}
+        style={{
+          display: 'flow-root',
+          position: 'relative',
+          zIndex: 2,
+          margin: '-8px -8px 0',
+          padding: '8px 8px 0',
+          background: 'Canvas',
+          viewTransitionName: transitionName('part', 'header'),
         }}
-      />
-
-      {content}
+      >
+        <Header
+          mode={mode}
+          demo={DEMO}
+          dispatchCount={missionCounts(plans, planKey)[kind]}
+          marks={[
+            ...connectionMarks({ conn, data, clock, demo: DEMO, lastAnswer }),
+            characterMark({ source, charConn, characters, clock, demo: DEMO }),
+          ].filter(Boolean)}
+          sync={syncing({ conn, charConn, demo: DEMO })}
+          showWelcome={DEMO || conn.status === 'no-extension'}
+          onRefresh={() => {
+            refresh()
+            refreshCharacters()
+          }}
+        />
+      </div>
+      {middle}
+      {dispatch && (
+        <Panel side="left" label="Dispatch" top={headerHeight} onClose={closePanel}>
+          {dispatch}
+        </Panel>
+      )}
+      {settingsPanel && (
+        <Panel side="right" label="Settings" top={headerHeight} onClose={closePanel}>
+          {settingsPanel}
+        </Panel>
+      )}
     </>
   )
 }
