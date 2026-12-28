@@ -2,6 +2,7 @@
 // in a narrow window beside EVE. The flight and its marks stay in
 // localStorage until the pilot ends it.
 import { useEffect, useMemo, useState } from 'react'
+import { DEFAULT_KIND, kindById } from '../config.js'
 import {
   currentStep,
   flightSteps,
@@ -30,6 +31,10 @@ import { clearFlight, loadFlight, plannerSettings, saveFlight } from './settings
 import { Planning } from './States.jsx'
 import { transitionName, withTransition } from './transition.js'
 import { useNarrow } from './useNarrow.js'
+
+// Fly flies the fuel tasks that the pilot holds. With the shuttle selected in
+// Dispatch, those tasks plan with the default kind.
+const fuelKind = (kind) => (kindById(kind)?.shuttle ? DEFAULT_KIND : kind)
 
 const RC2_TASKS = 'https://rc2.goonfleet.com/tasks/active'
 
@@ -538,7 +543,7 @@ export function FlyPage({
     planInput?.tasks.map((t) => [t.id, t.blocks, t.gas]),
     planInput?.start,
     data?.fetchedAt,
-    plannerSettings(settings, settings.kind),
+    plannerSettings(settings, fuelKind(settings.kind)),
     (characters ?? []).map((c) => [c.id, c.systemId]),
     settings.cynoCount,
   ])
@@ -551,7 +556,7 @@ export function FlyPage({
       demo,
       tasks: planInput.tasks,
       dockSystems: data?.docks ?? [],
-      settings: plannerSettings(settings, settings.kind),
+      settings: plannerSettings(settings, fuelKind(settings.kind)),
       characters,
       cynoCount: settings.cynoCount,
       now: data?.fetchedAt ?? now,

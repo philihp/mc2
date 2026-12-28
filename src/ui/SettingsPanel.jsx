@@ -271,6 +271,21 @@ export function SettingsPanel({
             on={onCharacters}
           />
         )}
+        <Group title="Frack reset">
+          <Row id="shuttle-corp" label="Shuttle corporation ID">
+            <input
+              id="shuttle-corp"
+              type="text"
+              inputMode="numeric"
+              spellCheck="false"
+              value={s.shuttleCorporation ?? ''}
+              onChange={(e) => {
+                const id = Number(e.target.value.replace(/\D/g, ''))
+                set({ shuttleCorporation: id > 0 ? id : null })
+              }}
+            />
+          </Row>
+        </Group>
         <Group title="Extension">
           <Row id="ext" label="Extension ID">
             <input

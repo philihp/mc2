@@ -9,7 +9,6 @@
 // and start with the fewest gates in all win. With no character in the
 // corporation, a shuttle starts at home.
 import { ascend, groupBy, map, pipe, prop, range, reduce, sortBy, sortWith, sum, uniq } from 'ramda'
-import { gateReach } from '../planner/map.js'
 
 // A path longer than this is not found (the whole map is about 100 gates wide).
 export const MAX_SHUTTLE_GATES = 250
@@ -32,15 +31,39 @@ export const startsOf = (c, now) =>
 export const inCorporation = (corporationId) => (characters) =>
   corporationId ? (characters ?? []).filter((c) => c.corporationId === Number(corporationId)) : []
 
-// Gates between two systems, through the reach of the second one. The gate
-// graph has no one-way gates, so the reach of b gives the path from a too.
-const gatesOf = (reaches) => (a, b) => {
-  if (a === b) return 0
-  const path = reaches.get(b)?.get(a)
-  return path ? path.length - 1 : Infinity
+// The reach of one system by gates: { gates: Map<id, count>, next: Map<id,
+// the neighbour one gate nearer> }. Only the next step is kept, not each
+// path, so the reach of 100 or more frack systems stays small.
+export const shuttleReach = (m, start, maxGates = MAX_SHUTTLE_GATES) => {
+  const gates = new Map([[start, 0]])
+  const next = new Map()
+  const step = (frontier, depth) => {
+    if (depth >= maxGates || frontier.length === 0) return
+    const ahead = frontier.flatMap((from) =>
+      (m.systems.get(from)?.neighbours ?? []).filter((to) => {
+        if (gates.has(to)) return false
+        gates.set(to, depth + 1)
+        next.set(to, from)
+        return true
+      }),
+    )
+    step(ahead, depth + 1)
+  }
+  step([start], 0)
+  return { gates, next }
 }
 
-const pathOf = (reaches) => (a, b) => [...(reaches.get(b)?.get(a) ?? [])].reverse()
+// Gates between two systems, through the reach of the second one. The gate
+// graph has no one-way gates, so the reach of b gives the path from a too.
+const gatesOf = (reaches) => (a, b) => (a === b ? 0 : (reaches.get(b)?.gates.get(a) ?? Infinity))
+
+// The path from a to b: from a, each step goes one gate nearer to b.
+const pathOf = (reaches) => (a, b) => {
+  const reach = reaches.get(b)
+  if (!reach?.gates.has(a)) return []
+  const walk = (id, acc) => (id === b ? [...acc, id] : walk(reach.next.get(id), [...acc, id]))
+  return walk(a, [])
+}
 
 // Nearest system first, from the start. Ties go to the lower system id.
 const nearestOrder = (gates, start, ids) =>
@@ -86,7 +109,7 @@ const routeGates = (gates, start, order) =>
 export const planShuttle = ({ map: m, fracks, characters, corporationId, now, home }) => {
   const bySystem = groupBy((f) => String(f.systemId), fracks ?? [])
   const systems = sortBy((id) => id, uniq((fracks ?? []).map(prop('systemId'))))
-  const reaches = new Map(systems.map((id) => [id, gateReach(m, id, MAX_SHUTTLE_GATES)]))
+  const reaches = new Map(systems.map((id) => [id, shuttleReach(m, id)]))
   const gates = gatesOf(reaches)
   const pilots = inCorporation(corporationId)(characters)
   const starts =
@@ -135,3 +158,24 @@ export const planShuttle = ({ map: m, fracks, characters, corporationId, now, ho
     )(fracks ?? []),
   }
 }
+
+// The plan in the shape of the other kinds' answers: one mission, or none
+// when there is no frack.
+export const shuttleResult = (planned, home) => ({
+  missions:
+    planned && planned.stops.length > 0 ? [{ id: 'shuttle', kind: 'shuttle', ...planned }] : [],
+  unplanned: [],
+  unreachable: planned?.unreachable ?? [],
+  provenOptimal: true,
+  home,
+})
+
+// Every system that the plan names.
+export const shuttleSystems = (planned, home) =>
+  uniq(
+    [
+      home,
+      planned?.start?.systemId,
+      ...(planned?.stops ?? []).flatMap((s) => s.path ?? [s.systemId]),
+    ].filter(Boolean),
+  )

@@ -6,6 +6,7 @@ import { plan } from '../planner/plan.js'
 import { mapView, planSystems } from '../planner/view.js'
 import { withCynos } from '../cyno/apply.js'
 import { demoCharacters, demoTasks, scenario } from '../demo/scenario.js'
+import { planShuttle, shuttleResult, shuttleSystems } from '../shuttle/plan.js'
 
 const m = loadMap(raw)
 
@@ -47,9 +48,25 @@ const demoInput = (data) => {
   return { ...input, tasks: demoTasks(input.tasks, data) }
 }
 
+// The frack reset shuttle: one route through every frack. Fly does not plan
+// it; the fuel tasks of Fly use the default kind.
+const shuttleAnswer = ({ id, fracks, characters, settings, now }) => {
+  const home = homeOf(settings)
+  const planned = planShuttle({
+    map: m,
+    fracks: fracks ?? [],
+    characters: characters ?? [],
+    corporationId: settings.shuttleCorporation,
+    now,
+    home,
+  })
+  return { id, result: shuttleResult(planned, home), names: namesOf(shuttleSystems(planned, home)) }
+}
+
 self.onmessage = ({ data }) => {
   const { id, demo, settings, now } = data
   try {
+    if (settings.kind === 'shuttle' && !data.fly) return self.postMessage(shuttleAnswer(data))
     const input = demo ? demoInput(data) : data
     const args = { tasks: input.tasks, dockSystems: input.dockSystems, settings, now }
     const planned = data.fly ? flyPlan({ ...args, start: data.start }) : plan({ ...args, map: m })

@@ -89,6 +89,7 @@ export const READS = {
   listCitadels: '/api/citadels',
   listMetenoxes: '/api/metenoxes',
   listActiveTasks: '/api/tasks/active',
+  listMoonExtractions: '/api/moon_extractions',
 }
 
 export const CLAIM = '/api/tasks/cit_fuel'

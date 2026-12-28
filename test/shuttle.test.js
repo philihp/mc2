@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { inCorporation, planShuttle, startsOf } from '../src/shuttle/plan.js'
+import {
+  inCorporation,
+  planShuttle,
+  shuttleReach,
+  shuttleResult,
+  shuttleSystems,
+  startsOf,
+} from '../src/shuttle/plan.js'
 import { gridMap, lineMap } from './fixtures/synthetic.js'
 
 const now = Date.parse('2030-01-01T12:00:00Z')
@@ -125,4 +132,52 @@ test('a frack with no gate path is reported', () => {
   })
   assert.deepEqual(result.unreachable, [2])
   assert.equal(result.stops.length, 1)
+})
+
+test('the reach keeps gate counts and one step to each system', () => {
+  const reach = shuttleReach(lineMap(10), 5, 3)
+  assert.equal(reach.gates.get(8), 3)
+  assert.equal(reach.gates.has(9), false)
+  assert.equal(reach.next.get(8), 7)
+})
+
+test('a long path comes back whole, in the order the shuttle flies it', () => {
+  const m = lineMap(40)
+  const result = planShuttle({
+    map: m,
+    fracks: [frack(1, 40)],
+    characters: [],
+    corporationId: CORP,
+    now,
+    home: 1,
+  })
+  assert.equal(result.stops[0].path.length, 40)
+  assert.equal(result.stops[0].path[0], 1)
+  assert.equal(result.stops[0].path[39], 40)
+})
+
+test('the plan becomes one mission, or none with no frack', () => {
+  const m = lineMap(5)
+  const planned = planShuttle({
+    map: m,
+    fracks: [frack(1, 3)],
+    characters: [],
+    corporationId: CORP,
+    now,
+    home: 1,
+  })
+  const result = shuttleResult(planned, 1)
+  assert.equal(result.missions.length, 1)
+  assert.equal(result.missions[0].kind, 'shuttle')
+  assert.deepEqual(result.unplanned, [])
+  assert.deepEqual(shuttleSystems(planned, 1), [1, 2, 3])
+  const none = planShuttle({
+    map: m,
+    fracks: [],
+    characters: [],
+    corporationId: CORP,
+    now,
+    home: 1,
+  })
+  assert.deepEqual(shuttleResult(none, 1).missions, [])
 })
