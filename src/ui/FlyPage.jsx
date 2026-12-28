@@ -390,7 +390,7 @@ function PilotPick({ choices, pilot, locked, onPick }) {
         disabled={locked}
         onChange={(e) => onPick(e.target.value || null)}
       >
-        {!pilot && <option value="">Select your name</option>}
+        <option value="">{pilot ? 'Nobody' : 'Select your name'}</option>
         {choices.map((c) => (
           <option key={c.name} value={c.name}>
             {c.name} · {plural(c.count, 'task', 'tasks')}
@@ -409,18 +409,19 @@ function PilotPick({ choices, pilot, locked, onPick }) {
   )
 }
 
-function NoPilot({ pick, nobody }) {
+// No pilot selected: an empty mission, with the way to get one.
+function NoPilot({ pick }) {
   return (
     <section>
-      <h2>Which pilot are you?</h2>
-      {nobody ? (
-        <p>Nobody holds a citadel fuel task in RC2 now.</p>
-      ) : (
-        <>
-          <p>Active Mission shows the citadel fuel tasks that this pilot holds.</p>
-          {pick}
-        </>
-      )}
+      {pick}
+      <h2>
+        <Gray>No active mission</Gray>
+      </h2>
+      <p>
+        <Gray>
+          Open <a href="#/dispatch">Dispatch</a> and claim a mission.
+        </Gray>
+      </p>
     </section>
   )
 }
@@ -577,7 +578,7 @@ export function FlyPage({
     return (
       <>
         {side}
-        <NoPilot pick={pick} nobody={choices.length === 0} />
+        <NoPilot pick={pick} />
       </>
     )
 
