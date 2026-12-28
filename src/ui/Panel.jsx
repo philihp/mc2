@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useNarrow } from './useNarrow.js'
 
 // The widths of the two panels in a wide window. A narrow window gives each
@@ -9,18 +9,19 @@ const GAP = 8
 // A control panel that floats on top of the active mission, as a modal
 // <dialog>: Dispatch at the left, Settings at the right. The browser dims the
 // page under it and closes it with Esc; a click on the dim area closes it too.
-// It scrolls by itself. The movement is in motion.css.
-export function Panel({ side, label, onClose, children }) {
+// It scrolls by itself. It stays in the page while closed, so that CSS can
+// slide it in and out (motion.css); while it slides out it keeps the content
+// that it had when it was open.
+export function Panel({ side, label, open, onClose, children }) {
   const narrow = useNarrow()
   const ref = useRef(null)
-  // Open before the transition takes its picture of the new screen.
+  const [kept, setKept] = useState(null)
+  if (open && kept !== children) setKept(children)
   useLayoutEffect(() => {
     const dialog = ref.current
-    if (!dialog.open) dialog.showModal()
-    return () => {
-      if (dialog.open) dialog.close()
-    }
-  }, [])
+    if (open && !dialog.open) dialog.showModal()
+    if (!open && dialog.open) dialog.close()
+  }, [open])
   const other = side === 'left' ? 'right' : 'left'
   return (
     <dialog
@@ -50,10 +51,9 @@ export function Panel({ side, label, onClose, children }) {
         maxHeight: 'none',
         overflowY: 'auto',
         overscrollBehavior: 'contain',
-        viewTransitionName: `panel-${side}`,
       }}
     >
-      <div style={{ padding: '0 8px 8px' }}>{children}</div>
+      <div style={{ padding: '0 8px 8px' }}>{open ? children : kept}</div>
     </dialog>
   )
 }
