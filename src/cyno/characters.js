@@ -1,7 +1,7 @@
 // The cyno characters, in one shape, from the pilot's Edencom Link account
 // (its stored copy of EVE). Pure.
 //
-// Character: { id, name, systemId, docked, shipType, homeSystemId,
+// Character: { id, name, corporationId, systemId, docked, shipType, homeSystemId,
 //              cloneSystemIds, cloneSystemNames, nextCloneJumpAt, pulledAt }
 
 const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
@@ -10,6 +10,7 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v)
 export const fromEdencom = (c) => ({
   id: Number(c.character_id),
   name: c.name ?? String(c.character_id),
+  corporationId: num(c.corporation_id),
   systemId: num(c.position?.system_id),
   systemName: c.position?.system_name ?? null,
   docked: c.position?.docked?.location_name ?? null,

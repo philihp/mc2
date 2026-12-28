@@ -183,6 +183,7 @@ export const DEFAULT_SETTINGS = {
   maxMissionTasks: 8,
   nodeLimit: 200000,
   upwellHauler: 5, // level of Upwell Hauler of the hauler pilots
+  shuttleCorporation: 98718076, // the corporation of the frack reset shuttle pilots
   ...DEFAULT_FREIGHTER,
 }
 

@@ -36,6 +36,7 @@ test('an Edencom Link answer becomes characters', () => {
   assert.deepEqual(c, {
     id: 91,
     name: 'Invented Alt',
+    corporationId: null,
     systemId: 5,
     systemName: null,
     docked: 'Invented Dock',

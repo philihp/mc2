@@ -26,6 +26,7 @@ A narrow window gets one column from `src/ui/useNarrow.js`, not from CSS.
 | `extension/fp.js` | The Ramda combinators that the extension is written in                                    |
 | `src/rc2/`        | Client for the extension, and conversion of Central Command rows to tasks                 |
 | `src/planner/`    | Pure planning functions: map, distances, gate search, the planner                         |
+| `src/shuttle/`    | Pure planner of frack reset missions: one shuttle, its pilot and start, the gate route    |
 | `src/ui/`         | The site (Vite and React). The planner runs in a Web Worker.                              |
 | `src/demo/`       | An invented scenario for `?demo` and the tests. No Central Command data.                  |
 | `data/`           | `map.json`: systems, positions and gates                                                  |
