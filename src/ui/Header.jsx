@@ -50,8 +50,8 @@ export function Connections({ marks }) {
   )
 }
 
-// The top bar: the mode switch on the left, the connections and the controls
-// on the right. While a refresh reads RC2 or Edencom, a moving bar is in the
+// The top bar: the mode switch on the left; on the right the extension, the
+// Refresh button and the age of each source that Refresh reads. While a refresh reads RC2 or Edencom, a moving bar is in the
 // place of the rule under the header.
 export function Header({ mode, demo, heldCount, marks, sync, onRefresh, showWelcome }) {
   const busy = sync != null
@@ -59,10 +59,11 @@ export function Header({ mode, demo, heldCount, marks, sync, onRefresh, showWelc
   const modes = <ModeSwitch mode={mode} heldCount={heldCount} demo={demo} />
   const controls = (
     <>
-      <Connections marks={marks} />{' '}
+      <Connections marks={marks.filter((m) => m.key === 'extension')} />{' '}
       <button type="button" onClick={onRefresh} disabled={busy} aria-busy={busy}>
         {busy ? 'Refreshing' : 'Refresh'}
-      </button>
+      </button>{' '}
+      <Connections marks={marks.filter((m) => m.key !== 'extension')} />
       {showWelcome && (
         <>
           {' '}

@@ -1,6 +1,14 @@
 // The marks in the header: one for each connection, with the age of its data
 // or its fault. Pure, so that the rules have tests.
-import { age } from './format.js'
+// The age of a read, short: 2m, 1h 0m.
+export const shortAge = (ms) => {
+  const min = Math.max(0, Math.floor(ms / 60000))
+  return min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`
+}
+
+// The names of the two sources, as the header shows them.
+const RC2 = 'goonfleet.com'
+const EDENCOM = 'edencom.link'
 
 // RC2 data older than this gets a yellow mark.
 export const OLD_RC2_MS = 30 * 60000
@@ -10,29 +18,29 @@ export const OLD_RC2_MS = 30 * 60000
 export const connectionMarks = ({ conn, data, clock, demo, lastAnswer }) => {
   if (demo)
     return [
-      { key: 'extension', tone: 'off', text: 'extension' },
+      { key: 'extension', tone: 'off', text: 'Extension' },
       { key: 'rc2', tone: 'off', text: 'demo data' },
     ]
   const extension =
     conn.status === 'no-extension'
-      ? { key: 'extension', tone: 'bad', text: 'no extension' }
+      ? { key: 'extension', tone: 'bad', text: 'No extension' }
       : conn.status === 'loading' && !lastAnswer
-        ? { key: 'extension', tone: 'off', text: 'extension' }
-        : { key: 'extension', tone: 'ok', text: 'extension' }
+        ? { key: 'extension', tone: 'off', text: 'Extension' }
+        : { key: 'extension', tone: 'ok', text: 'Extension Loaded' }
   const stored = data?.fetchedAt
     ? {
         tone: clock - data.fetchedAt > OLD_RC2_MS ? 'old' : 'ok',
-        text: `RC2 ${age(clock - data.fetchedAt)} ago`,
+        text: `${RC2} ${shortAge(clock - data.fetchedAt)} ago`,
       }
     : null
   const rc2 =
     conn.status === 'login'
-      ? { tone: 'bad', text: 'RC2 401' }
+      ? { tone: 'bad', text: `${RC2} 401` }
       : conn.status === 'error'
-        ? { tone: 'bad', text: `RC2 ${conn.code > 0 ? conn.code : 'error'}` }
+        ? { tone: 'bad', text: `${RC2} ${conn.code > 0 ? conn.code : 'error'}` }
         : conn.status === 'no-extension'
-          ? { tone: 'off', text: stored ? stored.text : 'RC2' }
-          : (stored ?? { tone: 'off', text: 'RC2' })
+          ? { tone: 'off', text: stored ? stored.text : RC2 }
+          : (stored ?? { tone: 'off', text: RC2 })
   return [extension, { key: 'rc2', ...rc2 }]
 }
 
@@ -45,7 +53,7 @@ export const OLD_EDENCOM_MS = 6 * 3600000
 export const characterMark = ({ source, charConn, characters, clock, demo }) => {
   if (demo) return { key: 'chars', tone: 'off', text: 'demo cynos' }
   if (!source || source === 'none') return null
-  const label = 'Edencom'
+  const label = EDENCOM
   if (charConn?.status === 'login') return { key: 'chars', tone: 'bad', text: `${label} 401` }
   if (charConn?.status === 'error')
     return {
@@ -58,7 +66,7 @@ export const characterMark = ({ source, charConn, characters, clock, demo }) => 
   return {
     key: 'chars',
     tone: clock - at > OLD_EDENCOM_MS ? 'old' : 'ok',
-    text: `${label} ${age(clock - at)} ago`,
+    text: `${label} ${shortAge(clock - at)} ago`,
   }
 }
 
@@ -67,8 +75,8 @@ export const characterMark = ({ source, charConn, characters, clock, demo }) => 
 export const syncing = ({ conn, charConn, demo }) => {
   if (demo) return null
   const parts = [
-    conn?.status === 'loading' && 'RC2',
-    charConn?.status === 'loading' && 'Edencom',
+    conn?.status === 'loading' && RC2,
+    charConn?.status === 'loading' && EDENCOM,
   ].filter(Boolean)
   return parts.length ? parts : null
 }

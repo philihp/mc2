@@ -1,9 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { distanceById, loadMap } from '../src/planner/map.js'
+import { distanceById, loadMap, systemIdByName } from '../src/planner/map.js'
 import { evaluator, plan, prepare, sortMissions } from '../src/planner/plan.js'
-import { freighterHold, fuelCapacity, haulerHolds, missionFreighterHold } from '../src/config.js'
+import {
+  DEFAULT_SETTINGS,
+  freighterHold,
+  fuelCapacity,
+  haulerHolds,
+  missionFreighterHold,
+} from '../src/config.js'
 import { dockSystems, openTasks } from '../src/rc2/tasks.js'
 import { citadelRow, gridMap, lineMap } from './fixtures/synthetic.js'
 import { demoTasks, rng, scenario } from '../src/demo/scenario.js'
@@ -70,7 +76,11 @@ const realCase = scenario(real, { seed: 3, taskCount: 30, now })
 const realPlan = plan({ ...realCase, map: real, settings: {}, now })
 
 test('every leg is 10 LY or less and joins permitted docking systems', () => {
-  const permitted = new Set(realCase.dockSystems.map((d) => d.systemId))
+  // The default "return through" system is a permitted stop too.
+  const permitted = new Set([
+    ...realCase.dockSystems.map((d) => d.systemId),
+    systemIdByName(real, DEFAULT_SETTINGS.returnVia),
+  ])
   realPlan.missions.forEach((mission) =>
     mission.legs.forEach((leg) => {
       assert.ok(leg.ly <= 10, `${leg.fromName} → ${leg.toName} is ${leg.ly} LY`)

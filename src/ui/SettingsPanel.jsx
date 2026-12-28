@@ -9,7 +9,7 @@ import {
 } from '../config.js'
 import { Gray, Red } from './bits.jsx'
 import { cloneTimer } from './format.js'
-import { defaults } from './settings.js'
+import { STORE_URL, defaults } from './settings.js'
 
 const n = (x) => Math.round(x).toLocaleString('en-US')
 const LEVELS = [0, 1, 2, 3, 4, 5]
@@ -47,13 +47,8 @@ const Text = ({ id, label, value, onChange }) => (
   </Row>
 )
 
-const SOURCES = [
-  ['none', 'none'],
-  ['edencom', 'Edencom Link'],
-]
-
-// Character data: the source, and the characters with a check box for each
-// one that lights cynos. The token stays in the extension.
+// Character data from Edencom Link, the only source: the characters with a
+// check box for each one that lights cynos. The token stays in the extension.
 function CharacterData({ s, set, characters, charConn, names, now, on }) {
   const list = characters?.source === s.characterSource ? characters.list : []
   const off = new Set(s.cynoOff ?? [])
@@ -62,20 +57,6 @@ function CharacterData({ s, set, characters, charConn, names, now, on }) {
   return (
     <fieldset>
       <legend>Character data</legend>
-      <p role="radiogroup" aria-label="Source of the character data">
-        Source:{' '}
-        {SOURCES.map(([id, label]) => (
-          <label key={id}>
-            <input
-              type="radio"
-              name="source"
-              checked={s.characterSource === id}
-              onChange={() => set({ characterSource: id })}
-            />
-            {label}{' '}
-          </label>
-        ))}
-      </p>
       {list.length === 0 && (
         <p>
           <label htmlFor="cyno-count">Cyno characters gating from {s.home}:</label>{' '}
@@ -97,7 +78,14 @@ function CharacterData({ s, set, characters, charConn, names, now, on }) {
           />
         </p>
       )}
-      {s.characterSource !== 'none' && (
+      {s.characterSource !== 'edencom' && (
+        <p>
+          <button type="button" onClick={on.connectEdencom}>
+            Connect Edencom Link
+          </button>
+        </p>
+      )}
+      {s.characterSource === 'edencom' && (
         <div className="new">
           {charConn?.status === 'login' && (
             <p>
@@ -214,6 +202,19 @@ export function SettingsPanel({
           />
         </Group>
         <Group title="Ships">
+          <Row id="freighter-level" label="Jump Freighter">
+            <select
+              id="freighter-level"
+              value={Math.max(4, s.freighterLevel ?? 5)}
+              onChange={(e) => set({ freighterLevel: Number(e.target.value) })}
+            >
+              {FREIGHTER_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  level {level}
+                </option>
+              ))}
+            </select>
+          </Row>
           <Row id="upwell" label="Upwell Hauler">
             <select
               id="upwell"
@@ -231,7 +232,7 @@ export function SettingsPanel({
               {n(haulerHold('Deluge', s.upwellHauler ?? 5))} m³
             </Gray>
           </Row>
-          <Row id="freighter" label="Jump freighter">
+          <Row id="freighter" label="Hull">
             <select
               id="freighter"
               value={freighter}
@@ -244,19 +245,6 @@ export function SettingsPanel({
               ))}
             </select>{' '}
             <Gray>{n(freighterHold(s))} m³</Gray>
-          </Row>
-          <Row id="freighter-level" label={FREIGHTERS[freighter].skill}>
-            <select
-              id="freighter-level"
-              value={Math.max(4, s.freighterLevel ?? 5)}
-              onChange={(e) => set({ freighterLevel: Number(e.target.value) })}
-            >
-              {FREIGHTER_LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  level {level}
-                </option>
-              ))}
-            </select>
           </Row>
           <Row id="expander" label="Cargo expanders">
             <select
@@ -284,12 +272,18 @@ export function SettingsPanel({
           />
         )}
         <Group title="Extension">
-          <Text
-            id="ext"
-            label="Extension ID"
-            value={s.extensionId}
-            onChange={(extensionId) => set({ extensionId })}
-          />
+          <Row id="ext" label="Extension ID">
+            <input
+              id="ext"
+              type="text"
+              value={s.extensionId}
+              spellCheck="false"
+              onChange={(e) => set({ extensionId: e.target.value })}
+            />{' '}
+            <a href={STORE_URL} target="_blank" rel="noreferrer">
+              Chrome Web Store
+            </a>
+          </Row>
         </Group>
         <p>
           <button type="button" onClick={() => onChange({ ...defaults(), kind: s.kind })}>

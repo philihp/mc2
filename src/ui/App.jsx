@@ -329,8 +329,12 @@ export default function App() {
     connectEdencom: async () => {
       const a = await connectEdencom(settings.extensionId)
       if (!a.ok && a.status !== 499)
-        setCharConn({ status: 'error', code: a.status, error: a.error })
-      else refreshCharacters()
+        return setCharConn({ status: 'error', code: a.status, error: a.error })
+      if (!a.ok) return undefined
+      // Edencom Link is the only source: a connection turns it on, and the
+      // change of the source reads the characters.
+      if (source === 'edencom') refreshCharacters()
+      else update({ ...settings, characterSource: 'edencom' })
     },
     disconnectEdencom: async () => {
       await disconnectEdencom(settings.extensionId)
@@ -338,6 +342,7 @@ export default function App() {
         setCharacters(null)
         saveCharacters(null)
         setCharConn({ status: 'idle' })
+        update({ ...settings, characterSource: 'none' })
       })
     },
   }
