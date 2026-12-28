@@ -36,7 +36,7 @@ import {
   saveSnapshot,
 } from './settings.js'
 import { InstallHelp, LoginHelp, NoTasks, Planning, Rc2Error, Unplanned } from './States.jsx'
-import { routeKind, transitionName, withTransition } from './transition.js'
+import { routeKind, withTransition } from './transition.js'
 import { useNarrow } from './useNarrow.js'
 
 const DEMO = new URLSearchParams(globalThis.location?.search ?? '').has('demo')
@@ -326,26 +326,6 @@ export default function App() {
   const closePanel = useCallback(() => {
     window.location.hash = '/'
   }, [])
-  // A panel opens at the top of the page. Esc closes it.
-  useEffect(() => {
-    if (mode === 'fly') return undefined
-    window.scrollTo(0, 0)
-    const onKey = (e) => {
-      if (e.key === 'Escape') closePanel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [mode, closePanel])
-  // A panel starts below the header.
-  const headerRef = useRef(null)
-  const [headerHeight, setHeaderHeight] = useState(0)
-  useEffect(() => {
-    const el = headerRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return undefined
-    const observer = new ResizeObserver(() => setHeaderHeight(el.offsetHeight))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
 
   const characterActions = {
     refresh: refreshCharacters,
@@ -536,44 +516,29 @@ export default function App() {
 
   return (
     <>
-      {/* Above the dim area of a panel, to the edges of the window (the
-          default margin of the body is 8px). */}
-      <div
-        ref={headerRef}
-        style={{
-          display: 'flow-root',
-          position: 'relative',
-          zIndex: 2,
-          margin: '-8px -8px 0',
-          padding: '8px 8px 0',
-          background: 'Canvas',
-          viewTransitionName: transitionName('part', 'header'),
+      <Header
+        mode={mode}
+        demo={DEMO}
+        dispatchCount={missionCounts(plans, planKey)[kind]}
+        marks={[
+          ...connectionMarks({ conn, data, clock, demo: DEMO, lastAnswer }),
+          characterMark({ source, charConn, characters, clock, demo: DEMO }),
+        ].filter(Boolean)}
+        sync={syncing({ conn, charConn, demo: DEMO })}
+        showWelcome={DEMO || conn.status === 'no-extension'}
+        onRefresh={() => {
+          refresh()
+          refreshCharacters()
         }}
-      >
-        <Header
-          mode={mode}
-          demo={DEMO}
-          dispatchCount={missionCounts(plans, planKey)[kind]}
-          marks={[
-            ...connectionMarks({ conn, data, clock, demo: DEMO, lastAnswer }),
-            characterMark({ source, charConn, characters, clock, demo: DEMO }),
-          ].filter(Boolean)}
-          sync={syncing({ conn, charConn, demo: DEMO })}
-          showWelcome={DEMO || conn.status === 'no-extension'}
-          onRefresh={() => {
-            refresh()
-            refreshCharacters()
-          }}
-        />
-      </div>
+      />
       {middle}
       {dispatch && (
-        <Panel side="left" label="Dispatch" top={headerHeight} onClose={closePanel}>
+        <Panel side="left" label="Dispatch" onClose={closePanel}>
           {dispatch}
         </Panel>
       )}
       {settingsPanel && (
-        <Panel side="right" label="Settings" top={headerHeight} onClose={closePanel}>
+        <Panel side="right" label="Settings" onClose={closePanel}>
           {settingsPanel}
         </Panel>
       )}

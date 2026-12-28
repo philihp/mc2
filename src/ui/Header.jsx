@@ -1,8 +1,10 @@
 import { Gray, Green, Layout, Red } from './bits.jsx'
+import { transitionName } from './transition.js'
 import { useNarrow } from './useNarrow.js'
 
 // The two panels. Active Mission is the page under them and has no link. A
-// link of an open panel closes it.
+// link of an open panel closes it. The link keeps its width when it opens,
+// so that it does not move under the pointer.
 export const PANELS = [
   { id: 'plan', href: '#/dispatch', label: 'Dispatch' },
   { id: 'settings', href: '#/settings', label: 'Settings' },
@@ -15,7 +17,7 @@ export function PanelLink({ id, mode, count }) {
     <nav aria-label={label}>
       [{' '}
       <a href={open ? '#/' : href} aria-current={open ? 'page' : undefined}>
-        {open ? <b>{label}</b> : label}
+        {label}
       </a>
       {count != null && ` (${count})`} ]
     </nav>
@@ -65,7 +67,7 @@ export function Header({ mode, demo, dispatchCount, marks, sync, onRefresh, show
     </>
   )
   return (
-    <header>
+    <header style={{ viewTransitionName: transitionName('part', 'header') }}>
       <h1>Mission Control</h1>
       <Layout>
         <tbody>
@@ -102,7 +104,10 @@ export function Header({ mode, demo, dispatchCount, marks, sync, onRefresh, show
           )}
         </tbody>
       </Layout>
-      {busy ? <SyncBar sources={sync} /> : <hr />}
+      {/* The rule and the bar take the same place, so the page does not move. */}
+      <div style={{ display: 'flex', alignItems: 'center', height: '1em', margin: '0.5em 0' }}>
+        {busy ? <SyncBar sources={sync} /> : <hr style={{ flex: 1, margin: 0 }} />}
+      </div>
     </header>
   )
 }
@@ -115,7 +120,7 @@ export function SyncBar({ sources }) {
       aria-label={label}
       title={label}
       className="new"
-      style={{ display: 'block', width: '100%', margin: '0.5em 0' }}
+      style={{ flex: 1, height: '1em', margin: 0 }}
     />
   )
 }
