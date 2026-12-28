@@ -26,8 +26,9 @@ export const withTransition = (change, kind = 'dissolve') => {
 }
 
 // The kind of a change of the address. A panel that opens, closes or changes
-// moves by its own transition name ('panel'). In the Dispatch panel, a step
-// into a mission goes forward and a step out goes back. `hint` is the
+// is 'panel': it slides by its own CSS transition, with no view transition.
+// In the Dispatch panel, a step into a mission goes forward and a step out
+// goes back. `hint` is the
 // direction that a link set (the previous and the next mission).
 const panelOf = (r) => (r.mode === 'fly' ? null : r.mode)
 export const routeKind = (from, to, hint = null) => {

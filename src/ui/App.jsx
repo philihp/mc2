@@ -115,7 +115,10 @@ const useRoute = () => {
       // The same place: no transition.
       if (from.mode === next.mode && from.mission === next.mission) return
       shown.current = next
-      withTransition(() => setRoute(next), routeKind(from, next, direction))
+      const kind = routeKind(from, next, direction)
+      // A panel slides by its own CSS transition (Panel.jsx, motion.css).
+      if (kind === 'panel') setRoute(next)
+      else withTransition(() => setRoute(next), kind)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -532,16 +535,14 @@ export default function App() {
         }}
       />
       {middle}
-      {dispatch && (
-        <Panel side="left" label="Dispatch" onClose={closePanel}>
+      {!DEMO && (
+        <Panel side="left" label="Dispatch" open={Boolean(dispatch)} onClose={closePanel}>
           {dispatch}
         </Panel>
       )}
-      {settingsPanel && (
-        <Panel side="right" label="Settings" onClose={closePanel}>
-          {settingsPanel}
-        </Panel>
-      )}
+      <Panel side="right" label="Settings" open={Boolean(settingsPanel)} onClose={closePanel}>
+        {settingsPanel}
+      </Panel>
     </>
   )
 }
