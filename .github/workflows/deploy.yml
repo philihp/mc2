@@ -1,0 +1,54 @@
+# Deploys main to production (mc2.edencom.link) on each push to main, after
+# the tests and the lint pass. The Vercel project has no Git connection, so
+# this is the only automatic deploy. Needs the repository secret
+# VERCEL_TOKEN (a Vercel access token for the philihp team).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: team_XtxHPLfTj72o3UKuiYoegFNG
+  VERCEL_PROJECT_ID: prj_fczPiwqqReAPdeXOyx0mouZTJJdZ
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://mc2.edencom.link
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm lint
+      - name: Check the token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Add the repository secret VERCEL_TOKEN."
+            exit 1
+          fi
+      - name: Read the project settings
+        run: npx --yes vercel@latest pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+      - name: Build
+        run: npx --yes vercel@latest build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+      - name: Deploy
+        run: npx --yes vercel@latest deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"

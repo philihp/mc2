@@ -137,6 +137,13 @@ files on the next visit. The worker answers only requests to the site itself
 and keeps no data. Before other pilots use the site, get the approval of the
 Central Command administrators.
 
+## Deploy
+
+Each push to `main` deploys the site to production with the workflow
+`.github/workflows/deploy.yml`: it runs the tests and the lint, then builds and
+deploys with the Vercel CLI. It needs the repository secret `VERCEL_TOKEN`. To
+deploy again by hand, run the Deploy workflow from the Actions tab.
+
 ## Rules
 
 - Do not commit, log or screenshot Central Command data. Use invented names and ids in fixtures.
