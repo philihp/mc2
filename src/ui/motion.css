@@ -78,14 +78,10 @@
 }
 
 /* A panel (Panel.jsx) comes in from its side and goes back out to it, over
-   the active mission, which does not move. The dim area fades. */
+   the active mission, which does not move. */
 :root[data-transition='panel']::view-transition-old(root),
 :root[data-transition='panel']::view-transition-new(root) {
   animation: none;
-}
-/* The header stays above the dim area, also while the dim area comes in. */
-::view-transition-group(part-header) {
-  z-index: 1;
 }
 ::view-transition-new(panel-left):only-child {
   animation: 0.3s ease-out slide-from-left;
@@ -99,11 +95,9 @@
 ::view-transition-old(panel-right):only-child {
   animation: 0.25s ease-in slide-to-right;
 }
-::view-transition-new(panel-dim):only-child {
+/* The dim area of an open panel (Panel.jsx). */
+dialog.panel::backdrop {
   animation: 0.3s fade-in;
-}
-::view-transition-old(panel-dim):only-child {
-  animation: 0.25s fade-out;
 }
 /* In the Dispatch panel, a mission opens and closes as a wipe. */
 :root[data-transition='forward']::view-transition-old(panel-left),
