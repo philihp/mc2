@@ -513,6 +513,7 @@ export default function App() {
           characterMark({ source, charConn, characters, clock, demo: DEMO }),
         ].filter(Boolean)}
         sync={syncing({ conn, charConn, demo: DEMO })}
+        showWelcome={DEMO || conn.status === 'no-extension'}
         onRefresh={() => {
           refresh()
           refreshCharacters()
