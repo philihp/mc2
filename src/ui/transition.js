@@ -4,7 +4,7 @@
 // change is immediate.
 import { flushSync } from 'react-dom'
 
-export const KINDS = ['dissolve', 'forward', 'back', 'down', 'up', 'box']
+export const KINDS = ['dissolve', 'forward', 'back', 'down', 'up', 'box', 'panel']
 
 const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -19,17 +19,21 @@ export const withTransition = (change, kind = 'dissolve') => {
   const clear = () => {
     if (root.dataset.transition === kind) delete root.dataset.transition
   }
+  // A transition that a newer one skips rejects `ready`: the change is still made.
+  run.ready.catch(() => {})
   run.finished.then(clear, clear)
   return undefined
 }
 
-// The direction of a change of the address: a step into a mission or into Fly
-// goes forward, a step out goes back. `hint` is the direction that a link set
-// (the previous and the next mission).
+// The kind of a change of the address. A panel that opens, closes or changes
+// moves by its own transition name ('panel'). In the Dispatch panel, a step
+// into a mission goes forward and a step out goes back. `hint` is the
+// direction that a link set (the previous and the next mission).
+const panelOf = (r) => (r.mode === 'fly' ? null : r.mode)
 export const routeKind = (from, to, hint = null) => {
+  if (panelOf(from) !== panelOf(to)) return 'panel'
   if (hint) return hint
-  const depth = (r) => (r.mode === 'settings' ? 3 : r.mode === 'fly' ? 2 : r.mission ? 1 : 0)
-  const [a, b] = [depth(from), depth(to)]
+  const [a, b] = [from.mission ? 1 : 0, to.mission ? 1 : 0]
   return b > a ? 'forward' : b < a ? 'back' : 'dissolve'
 }
 

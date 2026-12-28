@@ -417,7 +417,7 @@ function NoPilot({ pick, nobody }) {
         <p>Nobody holds a citadel fuel task in RC2 now.</p>
       ) : (
         <>
-          <p>Fly shows the citadel fuel tasks that this pilot holds.</p>
+          <p>Active Mission shows the citadel fuel tasks that this pilot holds.</p>
           {pick}
         </>
       )}

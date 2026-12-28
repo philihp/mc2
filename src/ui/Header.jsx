@@ -1,33 +1,23 @@
-import { map } from 'ramda'
 import { Gray, Green, Layout, Red } from './bits.jsx'
-import { transitionName } from './transition.js'
 import { useNarrow } from './useNarrow.js'
 
-// The three screens of the site.
-export const MODES = [
-  { id: 'plan', href: '#/', label: 'Dispatch' },
-  { id: 'fly', href: '#/fly', label: 'Active Mission' },
+// The two panels. Active Mission is the page under them and has no link. A
+// link of an open panel closes it.
+export const PANELS = [
+  { id: 'plan', href: '#/dispatch', label: 'Dispatch' },
   { id: 'settings', href: '#/settings', label: 'Settings' },
 ]
 
-// The main switch. Active Mission shows the count of the held tasks. The demo
-// has no mission list.
-export function ModeSwitch({ mode, heldCount, demo }) {
-  const modes = demo ? MODES.filter((m) => m.id !== 'plan') : MODES
+export function PanelLink({ id, mode, count }) {
+  const { href, label } = PANELS.find((p) => p.id === id)
+  const open = mode === id
   return (
-    <nav aria-label="Mode">
+    <nav aria-label={label}>
       [{' '}
-      {map(
-        ({ id, href, label }) => (
-          <span key={id}>
-            {id !== modes[0].id && ' | '}
-            {mode === id ? <b aria-current="page">{label}</b> : <a href={href}>{label}</a>}
-            {id === 'fly' && heldCount > 0 && ` (${heldCount})`}
-          </span>
-        ),
-        modes,
-      )}{' '}
-      ]
+      <a href={open ? '#/' : href} aria-current={open ? 'page' : undefined}>
+        {open ? <b>{label}</b> : label}
+      </a>
+      {count != null && ` (${count})`} ]
     </nav>
   )
 }
@@ -50,13 +40,15 @@ export function Connections({ marks }) {
   )
 }
 
-// The top bar: the mode switch on the left; on the right the extension, the
-// Refresh button and the age of each source that Refresh reads. While a refresh reads RC2 or Edencom, a moving bar is in the
-// place of the rule under the header.
-export function Header({ mode, demo, heldCount, marks, sync, onRefresh, showWelcome }) {
+// The top bar: Dispatch on the left and Settings on the right; between them
+// the extension, the Refresh button and the age of each source that Refresh
+// reads. While a refresh reads RC2 or Edencom, a moving bar is in the place of
+// the rule under the header. The demo has no mission list.
+export function Header({ mode, demo, dispatchCount, marks, sync, onRefresh, showWelcome }) {
   const busy = sync != null
   const narrow = useNarrow()
-  const modes = <ModeSwitch mode={mode} heldCount={heldCount} demo={demo} />
+  const dispatch = !demo && <PanelLink id="plan" mode={mode} count={dispatchCount} />
+  const settings = <PanelLink id="settings" mode={mode} />
   const controls = (
     <>
       <Connections marks={marks.filter((m) => m.key === 'extension')} />{' '}
@@ -73,26 +65,38 @@ export function Header({ mode, demo, heldCount, marks, sync, onRefresh, showWelc
     </>
   )
   return (
-    <header style={{ viewTransitionName: transitionName('part', 'header') }}>
+    <header>
       <h1>Mission Control</h1>
       <Layout>
         <tbody>
           {narrow ? (
             <>
               <tr>
-                <td>{modes}</td>
+                <td nowrap="nowrap">{dispatch}</td>
+                <td nowrap="nowrap" align="right">
+                  {settings}
+                </td>
               </tr>
               <tr>
-                <td>{controls}</td>
+                <td colSpan="2">{controls}</td>
               </tr>
             </>
           ) : (
             <tr>
               <td valign="middle" nowrap="nowrap">
-                {modes}
+                {dispatch}
               </td>
               <td valign="middle" align="right">
                 {controls}
+              </td>
+              <td
+                valign="middle"
+                align="right"
+                nowrap="nowrap"
+                width="1%"
+                style={{ paddingLeft: '1em' }}
+              >
+                {settings}
               </td>
             </tr>
           )}

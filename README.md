@@ -5,8 +5,8 @@ infrastructure. It reads the open citadel fuel tasks from Central Command, group
 
 The site is static. It keeps the settings and the last Central Command read in the browser (`localStorage`). No data goes to a server.
 
-The root page (`/`) shows the home page until the extension is installed, and then the Dispatch,
-Active Mission and Settings screens. It finds the extension with an operation that the extension refuses
+The root page (`/`) shows the home page until the extension is installed, and then the active mission,
+with the Dispatch and Settings panels. It finds the extension with an operation that the extension refuses
 (`src/ui/presence.js`), so the check reads no Central Command data. `?demo` always opens the app, and the home
 page stays at `/welcome/`.
 
@@ -66,8 +66,10 @@ flight, Active Mission plans the steps that are not done again, from where you a
 
 ## Mission kinds
 
-The header switch selects the screen: Dispatch, Active Mission
-(`#/fly`) or Settings (`#/settings`). In Dispatch, the drop-down
+The active mission is always the page. The Dispatch link (left of the header,
+`#/dispatch`) opens a panel from the left, and the Settings link (right,
+`#/settings`) opens a panel from the right, on top of it. The same link, Esc or a
+click on the dim area closes the panel. In Dispatch, the drop-down
 list in the legend of the mission list selects one of four kinds. Each
 kind is a set of three accounts:
 
