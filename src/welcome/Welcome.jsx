@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DEFAULT_EXTENSION_ID } from '../ui/settings.js'
+import { STORE_URL } from '../ui/settings.js'
 import { Gray, Layout } from '../ui/bits.jsx'
 import { DONE, INK, MARK } from '../ui/ink.js'
 import { useNarrow } from '../ui/useNarrow.js'
@@ -7,9 +7,7 @@ import { stamp } from './stamp.js'
 import { view } from './view.js'
 
 // The Chrome Web Store page of the extension.
-const EXTENSION_URL =
-  import.meta.env.VITE_EXTENSION_URL ??
-  `https://chromewebstore.google.com/detail/${DEFAULT_EXTENSION_ID}`
+const EXTENSION_URL = STORE_URL
 
 // The build time and the commit of this build (vite.config.js).
 /* global __BUILD_TIME__, __COMMIT_SHA__ */

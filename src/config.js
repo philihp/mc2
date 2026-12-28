@@ -178,7 +178,7 @@ export const DEFAULT_SETTINGS = {
   maxGates: 2,
   maxLy: 10,
   home: 'C-J6MT',
-  returnVia: '', // optional: a system that the route goes through on the way home
+  returnVia: 'R4N-LD', // a system that the route goes through on the way home (empty: none)
   beamWidth: 60,
   maxMissionTasks: 8,
   nodeLimit: 200000,

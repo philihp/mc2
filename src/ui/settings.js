@@ -20,6 +20,11 @@ export const STORE_EXTENSION_ID = 'cklaifblfiabbfkmnpkpmoalaeilpbpo'
 export const DEV_EXTENSION_ID = 'ncijhmjnndkpjfchakobbhklpbnjogbp'
 const KNOWN_IDS = [STORE_EXTENSION_ID, DEV_EXTENSION_ID]
 
+// The Chrome Web Store page of the published extension.
+export const STORE_URL =
+  import.meta.env?.VITE_EXTENSION_URL ??
+  `https://chromewebstore.google.com/detail/${STORE_EXTENSION_ID}`
+
 const onLocalhost = () => globalThis.location?.hostname === 'localhost'
 
 export const DEFAULT_EXTENSION_ID =
