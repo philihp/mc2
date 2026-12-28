@@ -6,6 +6,7 @@ import { plan } from '../planner/plan.js'
 import { mapView, planSystems } from '../planner/view.js'
 import { withCynos } from '../cyno/apply.js'
 import { demoCharacters, demoTasks, scenario } from '../demo/scenario.js'
+import { SHUTTLE_CORPORATION } from '../config.js'
 import { planShuttle, shuttleResult, shuttleSystems } from '../shuttle/plan.js'
 
 const m = loadMap(raw)
@@ -56,7 +57,7 @@ const shuttleAnswer = ({ id, fracks, characters, settings, now }) => {
     map: m,
     fracks: fracks ?? [],
     characters: characters ?? [],
-    corporationId: settings.shuttleCorporation,
+    corporationId: SHUTTLE_CORPORATION,
     now,
     home,
   })

@@ -76,8 +76,6 @@ export const defaults = () => ({
   // With no character list: how many characters the pilot can use as cynos.
   // They have no names and take the gates from home.
   cynoCount: 0,
-  // The corporation of the frack reset shuttle pilots.
-  shuttleCorporation: DEFAULT_SETTINGS.shuttleCorporation,
 })
 
 // The first builds kept a size in m³ in place of a kind.
@@ -110,7 +108,6 @@ export const plannerSettings = (s, kind) => ({
   freighter: s.freighter,
   freighterLevel: s.freighterLevel,
   expander: s.expander,
-  shuttleCorporation: s.shuttleCorporation ?? DEFAULT_SETTINGS.shuttleCorporation,
 })
 
 // The last RC2 read, so that the page opens with data.

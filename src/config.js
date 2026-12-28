@@ -177,6 +177,9 @@ export const KINDS = [
 
 export const DEFAULT_KIND = 'jf1'
 
+// The corporation of the frack reset shuttle pilots (the owner, 2026-12-28).
+export const SHUTTLE_CORPORATION = 98718076
+
 export const kindById = (id) => KINDS.find((k) => k.id === id)
 
 // A mission card shows the time left when it is less than this many days.
@@ -195,7 +198,6 @@ export const DEFAULT_SETTINGS = {
   maxMissionTasks: 8,
   nodeLimit: 200000,
   upwellHauler: 5, // level of Upwell Hauler of the hauler pilots
-  shuttleCorporation: 98718076, // the corporation of the frack reset shuttle pilots
   ...DEFAULT_FREIGHTER,
 }
 
