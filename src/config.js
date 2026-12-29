@@ -90,6 +90,7 @@ export const SHIPS = {
   deluge: 'Deluge',
   covops: 'covert ops',
   cyno: 'account for cynos',
+  shuttle: 'shuttle',
 }
 
 // The four mission kinds (the owner, 2026-12-25). Each kind is a set of three
@@ -161,9 +162,23 @@ export const KINDS = [
     cynos: 'deluge',
     planned: true,
   },
+  // One shuttle visits every frack (the owner, 2026-12-28). It carries no
+  // fuel and has its own planner (src/shuttle/plan.js); the pilot is a
+  // character of the shuttle corporation near the fracks.
+  {
+    id: 'shuttle',
+    name: 'Shuttle: frack reset',
+    ships: ['shuttle'],
+    freighters: 0,
+    shuttle: true,
+    planned: true,
+  },
 ]
 
 export const DEFAULT_KIND = 'jf1'
+
+// The corporation of the frack reset shuttle pilots (the owner, 2026-12-28).
+export const SHUTTLE_CORPORATION = 98718076
 
 export const kindById = (id) => KINDS.find((k) => k.id === id)
 

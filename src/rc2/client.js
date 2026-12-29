@@ -21,10 +21,11 @@ export const call = (extensionId, op, extra = {}) =>
 
 // Everything the planner needs, read in parallel.
 export const loadRc2 = async (extensionId) => {
-  const [citadels, metenoxes, active] = await Promise.all([
+  const [citadels, metenoxes, active, extractions] = await Promise.all([
     call(extensionId, 'listCitadels'),
     call(extensionId, 'listMetenoxes'),
     call(extensionId, 'listActiveTasks'),
+    call(extensionId, 'listMoonExtractions'),
   ])
   if (!citadels.ok) return citadels
   return {
@@ -36,6 +37,9 @@ export const loadRc2 = async (extensionId) => {
       // The held tasks with their notes. Fly needs them; Plan does not.
       active: active.ok ? active.data : [],
       activeError: active.ok ? null : active.error,
+      // The moon extractions, for the frack reset shuttle.
+      extractions: extractions.ok ? extractions.data : [],
+      extractionsError: extractions.ok ? null : extractions.error,
     },
   }
 }

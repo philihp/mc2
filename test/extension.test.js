@@ -61,6 +61,14 @@ test('read operations send the cookie and return the data', async () => {
   assert.equal(f.calls[0].init.method, 'GET')
 })
 
+test('the moon extractions are one more named read', async () => {
+  const f = fakeFetch(200, [{ moon_id: 1 }])
+  const answer = await handle({ op: 'listMoonExtractions' }, site, { fetch: f.fn, allowed })
+  assert.deepEqual(answer, { ok: true, data: [{ moon_id: 1 }] })
+  assert.equal(f.calls[0].url, 'https://rc2.goonfleet.com/api/moon_extractions')
+  assert.equal(f.calls[0].init.method, 'GET')
+})
+
 test('a 401 from RC2 comes back with its status', async () => {
   const f = fakeFetch(401, null)
   const answer = await handle({ op: 'listCitadels' }, site, { fetch: f.fn, allowed })

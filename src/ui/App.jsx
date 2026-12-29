@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { KINDS } from '../config.js'
+import { KINDS, kindById } from '../config.js'
 import { edencomCharacters } from '../cyno/characters.js'
 import {
   NO_EXTENSION,
@@ -9,6 +9,7 @@ import {
   loadCharacterData,
   loadRc2,
 } from '../rc2/client.js'
+import { fracksFrom } from '../rc2/fracks.js'
 import { assignedTasks } from '../rc2/held.js'
 import { dockSystems, openTasks } from '../rc2/tasks.js'
 import { Gray, Grid, Layout, Red } from './bits.jsx'
@@ -22,6 +23,7 @@ import { MissionPage } from './MissionPage.jsx'
 import { Panel } from './Panel.jsx'
 import { PlanMap } from './PlanMap.jsx'
 import { SettingsPanel } from './SettingsPanel.jsx'
+import { ShuttleRoute } from './ShuttleRoute.jsx'
 import {
   cynoCharacters,
   loadCharacters,
@@ -203,6 +205,8 @@ export default function App() {
       docks: dockSystems(answer.data.citadels),
       assigned: assignedTasks(now, answer.data.citadels, answer.data.metenoxes, answer.data.active),
       warning: answer.data.metenoxError ? 'Magmatic Gas amounts are estimates' : null,
+      fracks: fracksFrom(answer.data.extractions),
+      frackWarning: answer.data.extractionsError ? 'No moon extractions from RC2' : null,
     }
     saveSnapshot(snapshot)
     withTransition(() => {
@@ -243,6 +247,7 @@ export default function App() {
             settings: plannerSettings(settings, k),
             characters: cynos,
             cynoCount: settings.cynoCount,
+            fracks: data.fracks ?? [],
             now: data.fetchedAt,
           })
           if (!live) return
@@ -392,8 +397,10 @@ export default function App() {
   const dispatch = (() => {
     if (mode !== 'plan') return null
     if (!data) return problem ?? <Planning />
-    if (!data.demo && data.tasks.length === 0) return problem ?? <NoTasks onRetry={refresh} />
-    if (current?.result && openIndex >= 0)
+    const shuttle = kindById(kind)?.shuttle === true
+    if (!shuttle && !data.demo && data.tasks.length === 0)
+      return problem ?? <NoTasks onRetry={refresh} />
+    if (!shuttle && current?.result && openIndex >= 0)
       return (
         <MissionPage
           key={missions[openIndex].id}
@@ -420,6 +427,15 @@ export default function App() {
       <Planning count={data.demo ? null : data.tasks.length} />
     ) : current.error ? (
       <Rc2Error error={`The planner stopped: ${current.error}`} onRetry={refresh} />
+    ) : shuttle ? (
+      <ShuttleRoute
+        mission={missions[0] ?? null}
+        fracks={data.fracks ?? []}
+        names={names}
+        now={clock}
+        unreachable={result.unreachable ?? []}
+        warning={data.frackWarning}
+      />
     ) : (
       <>
         <h2>
@@ -492,7 +508,7 @@ export default function App() {
         )}
       </>
     )
-    const rest = result && <Unplanned unplanned={result.unplanned} tasks={tasks} />
+    const rest = result && !shuttle && <Unplanned unplanned={result.unplanned} tasks={tasks} />
     // Narrow, beside EVE: the map comes first, in one column.
     return narrow ? (
       <>
