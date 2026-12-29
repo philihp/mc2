@@ -32,6 +32,19 @@ const csp = () => ({
     ),
 })
 
+// The page stays blank until its script has set the saved colors, so that a
+// dark scheme does not open with a white flash. Vite removes this attribute
+// from the script tag of the source, so it goes in after Vite.
+const blockRender = () => ({
+  name: 'mission-control-block-render',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) =>
+      html.replace('<script type="module"', '<script type="module" blocking="render"'),
+  },
+})
+
 // After the build: list every file of dist/, hash them for the version, and
 // bundle src/sw/entry.js with Ramda into dist/sw.js. The files are sorted, so
 // the same build makes the same worker.
@@ -94,7 +107,7 @@ export default defineConfig({
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     __COMMIT_SHA__: JSON.stringify(commitSha()),
   },
-  plugins: [react(), csp(), serviceWorker()],
+  plugins: [react(), csp(), blockRender(), serviceWorker()],
   worker: { format: 'es' },
   build: {
     sourcemap: false,

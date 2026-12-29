@@ -16,6 +16,13 @@ The pages look like plain HTML of 1999: the default font and colors of the brows
 borders, and horizontal rules. There is no stylesheet for the look. `src/ui/motion.css` holds only
 movement: the transitions between screens (`src/ui/transition.js`, the View Transitions API) and
 small animations. The drawings (the map, the route marks) take their colors from `src/ui/ink.js`.
+
+Settings has a list of color schemes. Each scheme has a light and a dark palette, and the pilot can
+select auto (the system setting), light or dark. `src/ui/schemes.js` holds the palettes, and
+`src/ui/ink.js` sets the color attributes of `<body>`. The default scheme sets none, so the browser
+gives the colors. The privacy page has no scripts, and the claim window belongs to the extension:
+both keep the colors of the browser.
+
 A narrow window gets one column from `src/ui/useNarrow.js`, not from CSS.
 
 ## Parts

@@ -1,77 +1,55 @@
-// The colors of the drawings (the map, the route marks) and of the marked
-// table rows. The page itself has no colors of its own: it takes the defaults
-// of the browser, light or dark as the system setting is (the color-scheme
-// meta of each page).
+// The colors on the screen now: of the drawings (the map, the route marks), of
+// the marked table rows, and of the page. The palettes are in schemes.js.
 import { useSyncExternalStore } from 'react'
-
-// page and text are the system colors of the browser, so a drawing has the
-// same background and text as the page in both schemes.
-const LIGHT = {
-  ink: {
-    page: 'Canvas',
-    text: 'CanvasText',
-    muted: '#808080',
-    line: '#0000ff',
-    urgent: '#ff0000',
-    ok: '#008000',
-    gate: '#c0c0c0',
-    dot: '#808080',
-  },
-  mark: '#ffff99',
-  done: '#ccffcc',
-}
-
-const DARK = {
-  ink: {
-    page: 'Canvas',
-    text: 'CanvasText',
-    muted: '#808080',
-    line: '#6699ff',
-    urgent: '#ff6666',
-    ok: '#33cc33',
-    gate: '#404040',
-    dot: '#808080',
-  },
-  mark: '#555500',
-  done: '#003300',
-}
-
-export const paletteOf = (dark) => (dark ? DARK : LIGHT)
-
-// These change when the system setting changes. A component reads them while
-// it renders; the root calls useScheme, so that the whole page renders again.
-export let INK = LIGHT.ink
-// The background of a table row or cell that is selected or active.
-export let MARK = LIGHT.mark
-export let DONE = LIGHT.done
+import { forEachObjIndexed } from 'ramda'
+import { DEFAULT_MODE, DEFAULT_SCHEME, bodyColors, darkOf, paletteOf } from './schemes.js'
 
 const QUERY = '(prefers-color-scheme: dark)'
-const media = () => globalThis.matchMedia?.(QUERY)
+const media = globalThis.matchMedia?.(QUERY)
 
-const apply = (dark) => {
-  const palette = paletteOf(dark)
-  INK = palette.ink
-  MARK = palette.mark
-  DONE = palette.done
+// The choice of the pilot, from the settings.
+let choice = { scheme: DEFAULT_SCHEME, schemeMode: DEFAULT_MODE }
+const listeners = new Set()
+
+// These change when the pilot selects a scheme, or when the system setting
+// changes. A component reads them while it renders; the root calls useScheme,
+// so that the whole page renders again.
+export let { ink: INK, mark: MARK, done: DONE } = paletteOf(DEFAULT_SCHEME, false)
+
+const isDark = () => darkOf(choice.schemeMode, media?.matches ?? false)
+
+const setAttribute = (value, name) =>
+  value === null ? document.body.removeAttribute(name) : document.body.setAttribute(name, value)
+
+// The color-scheme meta gives the default colors, the form controls and the
+// scroll bars of the browser.
+const paint = (dark) => {
+  document.querySelector('meta[name="color-scheme"]').content = dark ? 'dark' : 'light'
+  forEachObjIndexed(setAttribute, bodyColors(choice.scheme, dark))
 }
 
-const isDark = () => media()?.matches ?? false
-apply(isDark())
-
-const subscribe = (change) => {
-  const list = media()
-  if (!list) return () => {}
-  const listener = () => {
-    apply(list.matches)
-    change()
-  }
-  list.addEventListener('change', listener)
-  return () => list.removeEventListener('change', listener)
+const apply = () => {
+  const dark = isDark()
+  ;({ ink: INK, mark: MARK, done: DONE } = paletteOf(choice.scheme, dark))
+  paint(dark)
+  listeners.forEach((listener) => listener())
 }
+
+// Settings → the page has those colors.
+export const chooseScheme = ({ scheme, schemeMode }) => {
+  choice = { scheme, schemeMode }
+  apply()
+}
+
+media?.addEventListener('change', apply)
+
+const subscribe = (listener) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+// Each palette is one object, so a new INK is a new scheme or a new mode.
+const current = () => INK
 
 // Call it in the root component of a page.
-export const useScheme = () => {
-  const dark = useSyncExternalStore(subscribe, isDark, () => false)
-  apply(dark)
-  return dark
-}
+export const useScheme = () => useSyncExternalStore(subscribe, current, current)

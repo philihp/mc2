@@ -3,6 +3,7 @@
 // mission-control.settings, .rc2 and .missions. Later stages add .characters
 // and .flight. Nothing here leaves the browser.
 import { DEFAULT_KIND, DEFAULT_SETTINGS, kindById } from '../config.js'
+import { DEFAULT_MODE, DEFAULT_SCHEME } from './schemes.js'
 
 const PREFIX = 'mission-control.'
 const SETTINGS = `${PREFIX}settings`
@@ -76,6 +77,10 @@ export const defaults = () => ({
   // With no character list: how many characters the pilot can use as cynos.
   // They have no names and take the gates from home.
   cynoCount: 0,
+  // The colors of the page (schemes.js), and if they are light, dark or as the
+  // system setting is.
+  scheme: DEFAULT_SCHEME,
+  schemeMode: DEFAULT_MODE,
 })
 
 // The first builds kept a size in m³ in place of a kind.

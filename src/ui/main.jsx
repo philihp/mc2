@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import Welcome from '../welcome/Welcome.jsx'
-import { useScheme } from './ink.js'
+import { chooseScheme, useScheme } from './ink.js'
 import { extensionPresent, rememberPresence, rememberedPresence, screenOf } from './presence.js'
 import { loadSettings } from './settings.js'
 import { withTransition } from './transition.js'
@@ -26,6 +26,9 @@ function Root() {
   const screen = screenOf({ demo: DEMO, present })
   return screen === 'app' ? <App /> : screen === 'home' ? <Welcome /> : null
 }
+
+// The saved colors, before the first render.
+chooseScheme(loadSettings())
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

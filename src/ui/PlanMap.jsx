@@ -352,7 +352,8 @@ function Cynos({ view, mission, k, names = null }) {
 }
 
 const L = 1
-const LEGEND = {
+// A function: the colors must be read at each render.
+const legendMarks = () => ({
   home: <HomeMark at={[0, 0]} k={L} />,
   task: <Tri at={[0, 1]} k={L} />,
   urgent: <Tri at={[0, 1]} k={L} urgent />,
@@ -380,7 +381,7 @@ const LEGEND = {
       fill="none"
     />
   ),
-}
+})
 
 // All missions. The selected mission is bright and names its stops. A count
 // that is on (focus) shows only that part of the selected mission.
@@ -397,6 +398,7 @@ export function PlanMap({
   onSelect,
   onFocus,
 }) {
+  const marks = legendMarks()
   const [ref, k] = useScale(view.width)
   const at = (id) => view.systems[id]
   const selected = missions.find((m) => m.id === selectedId)
@@ -406,11 +408,11 @@ export function PlanMap({
     <Frame
       controls={selected && <FocusPick mission={selected} focus={focus} onFocus={onFocus} />}
       legend={[
-        [LEGEND.home, 'home'],
-        [LEGEND.task, 'task'],
-        [LEGEND.urgent, 'under 4 days'],
-        [LEGEND.unplanned, 'not planned'],
-        [LEGEND.hauler, 'hauler'],
+        [marks.home, 'home'],
+        [marks.task, 'task'],
+        [marks.urgent, 'under 4 days'],
+        [marks.unplanned, 'not planned'],
+        [marks.hauler, 'hauler'],
       ]}
     >
       <svg
@@ -565,6 +567,7 @@ export function MissionMap({
   zoom = null,
   controls = null,
 }) {
+  const marks = legendMarks()
   const at = (id) => view.systems[id]
   const near = (zoom ?? []).map(at).filter(Boolean)
   const R = 45
@@ -618,17 +621,17 @@ export function MissionMap({
     <Frame
       controls={controls}
       legend={[
-        [LEGEND.home, 'home'],
-        [LEGEND.midpoint, 'midpoint'],
-        [LEGEND.stop, 'stop'],
-        [LEGEND.task, 'task'],
-        [LEGEND.urgent, 'under 4 days'],
-        [LEGEND.jump, 'jump'],
-        [LEGEND.hauler, 'hauler'],
+        [marks.home, 'home'],
+        [marks.midpoint, 'midpoint'],
+        [marks.stop, 'stop'],
+        [marks.task, 'task'],
+        [marks.urgent, 'under 4 days'],
+        [marks.jump, 'jump'],
+        [marks.hauler, 'hauler'],
         ...(mission.cynos
           ? [
-              [LEGEND.cyno, 'cyno'],
-              [LEGEND.cynoGates, 'cyno gates'],
+              [marks.cyno, 'cyno'],
+              [marks.cynoGates, 'cyno gates'],
             ]
           : []),
       ]}
