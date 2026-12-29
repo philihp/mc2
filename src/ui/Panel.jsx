@@ -53,7 +53,20 @@ export function Panel({ side, label, open, onClose, children }) {
         overscrollBehavior: 'contain',
       }}
     >
-      <div style={{ padding: '0 8px 8px' }}>{open ? children : kept}</div>
+      <div style={{ padding: '0 8px 8px' }}>
+        <p align={side} style={{ margin: '8px 0 0' }}>
+          <a
+            href="#/"
+            onClick={(e) => {
+              e.preventDefault()
+              onClose()
+            }}
+          >
+            {side === 'left' ? '<< Close' : 'Close >>'}
+          </a>
+        </p>
+        {open ? children : kept}
+      </div>
     </dialog>
   )
 }
