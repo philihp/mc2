@@ -9,6 +9,7 @@ import {
 } from '../config.js'
 import { Gray, Red } from './bits.jsx'
 import { cloneTimer } from './format.js'
+import { MODES, SCHEMES, modeById, schemeById } from './schemes.js'
 import { STORE_URL, defaults } from './settings.js'
 
 const n = (x) => Math.round(x).toLocaleString('en-US')
@@ -271,6 +272,34 @@ export function SettingsPanel({
             on={onCharacters}
           />
         )}
+        <Group title="Colors">
+          <Row id="scheme" label="Color scheme">
+            <select
+              id="scheme"
+              value={schemeById(s.scheme).id}
+              onChange={(e) => set({ scheme: e.target.value })}
+            >
+              {SCHEMES.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </Row>
+          <Row id="scheme-mode" label="Light or dark">
+            <select
+              id="scheme-mode"
+              value={modeById(s.schemeMode).id}
+              onChange={(e) => set({ schemeMode: e.target.value })}
+            >
+              {MODES.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </Row>
+        </Group>
         <Group title="Extension">
           <Row id="ext" label="Extension ID">
             <input

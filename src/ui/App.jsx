@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { KINDS, kindById } from '../config.js'
 import { edencomCharacters } from '../cyno/characters.js'
 import {
@@ -16,6 +16,7 @@ import { Gray, Grid, Layout, Red } from './bits.jsx'
 import { characterMark, connectionMarks, syncing } from './connections.js'
 import { FlyPage } from './FlyPage.jsx'
 import { Header } from './Header.jsx'
+import { chooseScheme } from './ink.js'
 import { missionCounts } from './kinds.js'
 import { KindFieldset } from './KindTabs.jsx'
 import { MissionCard } from './MissionCard.jsx'
@@ -151,6 +152,10 @@ export default function App() {
   const runPlanner = useWorker()
   const clock = useClock(30000)
   const kind = settings.kind
+
+  // The root of the page renders again with the new colors (useScheme).
+  const { scheme, schemeMode } = settings
+  useLayoutEffect(() => chooseScheme({ scheme, schemeMode }), [scheme, schemeMode])
 
   // The cyno characters, from the source that the pilot selected.
   const source = settings.characterSource

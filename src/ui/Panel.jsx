@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { INK } from './ink.js'
 import { useNarrow } from './useNarrow.js'
 
 // The widths of the two panels in a wide window. A narrow window gives each
@@ -41,6 +42,9 @@ export function Panel({ side, label, open, onClose, children }) {
         position: 'fixed',
         margin: 0,
         padding: 0,
+        // The browser gives a dialog its own colors, not those of the body.
+        background: INK.page,
+        color: INK.text,
         top: GAP,
         bottom: GAP,
         [side]: GAP,
