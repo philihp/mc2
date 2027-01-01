@@ -1,7 +1,20 @@
 // The pages of the pilot statistics, as HTML text. The look is the default
 // look of the site: the HTML of 1999, with tables, HR and the colors of the
 // browser. The drawings are SVG with the colors of the default scheme.
-import { addIndex, filter, head, join, last, map, pipe, prop, sortBy, times, uniq } from 'ramda'
+import {
+  addIndex,
+  filter,
+  head,
+  join,
+  last,
+  map,
+  pipe,
+  prop,
+  sortBy,
+  take,
+  times,
+  uniq,
+} from 'ramda'
 import { atlas } from './atlas.js'
 import { freightersOf, kindName } from './model.js'
 
@@ -186,6 +199,9 @@ const player = (year) => `<script>
 })()
 </script>`
 const daysIn = (year) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000
+
+// The list of pilots on the leaderboard page shows this many (the owner, 2027-01-01).
+export const LISTED = 50
 
 export const visitedMap = (a, p, homeId, year) => {
   const top = new Set(map(prop('name'), p.locations))
@@ -394,7 +410,7 @@ ${join(
     )}</tr>
 </table>
 <hr>
-<h2>All pilots</h2>
+<h2>Top ${LISTED} pilots</h2>
 ${table(
   [
     '',
@@ -417,7 +433,7 @@ ${table(
       p.lykm3,
       `<div align="right">${ly(p.averageLy)}</div>`,
     ],
-    pilots,
+    take(LISTED, pilots),
   ),
 )}`,
   )

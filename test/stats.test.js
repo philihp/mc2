@@ -173,3 +173,20 @@ test('a salvaging task has no way and no map', () => {
   const part = page.slice(page.indexOf('Most distant tasks'))
   assert.doesNotMatch(part, /<svg|jump|gate|shuttle/i)
 })
+
+test('the leaderboard page lists 50 pilots at most', () => {
+  const doc = inventedCapture(m)
+  const people = [...Array(60)].map((_, i) => [900 + i, `Invented Pilot ${i}`])
+  const many = {
+    ...doc,
+    people,
+    tasks: doc.tasks.map(([id, type, sys, , ...rest], i) => [id, type, sys, i % 60, ...rest]),
+  }
+  const result = report({ doc: many, map: m, year: 2026 })
+  assert.equal(result.pilots.length, 60)
+  const all = pages(result, m)
+  assert.equal(all.length, 61)
+  const index = all[0].html
+  const list = index.slice(index.indexOf('<h2>Top 50 pilots</h2>'))
+  assert.equal(list.match(/<a href="/g).length, 50)
+})
