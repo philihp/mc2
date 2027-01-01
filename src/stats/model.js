@@ -145,19 +145,32 @@ export const routesFrom = (m, home, dockIds, settings = DEFAULT_SETTINGS) => {
   const jf = jumpRoutesFrom(jumpGraph(m, [...docks, home], settings.maxLy), home)
   const blops = jumpRoutesFrom(jumpGraph(m, [...open, home], BLOPS_LY), home)
   const direct = (id) => (m.systems.has(id) ? distanceById(m, home, id) : null)
-  // The dock nearest to a system by gates, as [stop, gate path from the system].
-  const jfStop = (id) =>
+  // A jump freighter with no dock near the task (the docks of the capture are
+  // the docks of today) jumps to a cyno in any low or null security system.
+  const cyno = jumpRoutesFrom(jumpGraph(m, [...open, home], settings.maxLy), home)
+  // The nearest system by gates that passes the test → { stop, toStop }, where
+  // toStop is the gate path from the system to the stop.
+  const nearest = (id, gatesOut, test) =>
     pipe(
-      filter(([stop]) => docks.has(stop) && jf.has(stop)),
+      filter(([stop]) => test(stop)),
       sortWith([ascend(([, path]) => path.length), ascend(([stop]) => stop)]),
-      (near) => near[0] ?? [null, []],
-    )(m.systems.has(id) ? [...gateReach(m, id, settings.maxGates).entries()] : [])
-  const stopOf = (kind, id) => (kind === 'blops-covops' ? [id, [id]] : jfStop(id))
-  const routesOf = (kind) => (kind === 'blops-covops' ? blops : jf)
+      (near) => (near[0] ? { stop: near[0][0], toStop: near[0][1] } : null),
+    )(m.systems.has(id) ? [...gateReach(m, id, gatesOut).entries()] : [])
+  const FAR_GATES = 12
+  // Where the jumps of a kind end for a task in this system, or null.
+  const stopOf = (kind, id) => {
+    if (kind === 'shuttle') return null
+    if (kind === 'blops-covops')
+      return blops.has(id) ? { stop: id, toStop: [id], routes: blops } : null
+    const dock = nearest(id, settings.maxGates, (stop) => docks.has(stop) && jf.has(stop))
+    if (dock) return { ...dock, routes: jf }
+    const far = nearest(id, FAR_GATES, (stop) => cyno.has(stop))
+    return far ? { ...far, routes: cyno } : null
+  }
   // Light-years that the cargo of a task in this system moves, or null.
   const routeLy = (kind, id) => {
-    const [stop] = stopOf(kind, id)
-    return (stop === null ? undefined : routesOf(kind).get(stop)?.ly) ?? direct(id)
+    const end = stopOf(kind, id)
+    return end ? end.routes.get(end.stop).ly : direct(id)
   }
   const gates = gateReach(m, home, m.systems.size)
   const walk = (routes, id, acc = []) =>
@@ -165,9 +178,9 @@ export const routesFrom = (m, home, dockIds, settings = DEFAULT_SETTINGS) => {
   // The way to a system: { jumps: [home, ..., stop], gates: [stop, ..., system] }.
   // A shuttle, and a ship with no jump route, takes the gates from home.
   const wayTo = (kind, id) => {
-    const [stop, toStop] = kind === 'shuttle' ? [null, []] : stopOf(kind, id)
-    return stop !== null && routesOf(kind).has(stop)
-      ? { jumps: walk(routesOf(kind), stop), gates: [...toStop].reverse() }
+    const end = stopOf(kind, id)
+    return end
+      ? { jumps: walk(end.routes, end.stop), gates: [...end.toStop].reverse() }
       : { jumps: [], gates: gates.get(id) ?? [] }
   }
   return { direct, routeLy, wayTo }
