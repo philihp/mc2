@@ -28,7 +28,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["confirm.html", "confirm.js", "ramda.js"],
+      "resources": ["confirm.html", "confirm.css", "confirm.js", "ramda.js"],
       "matches": ["https://mc2.edencom.link/*"]
     }
   ],

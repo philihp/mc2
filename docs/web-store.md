@@ -18,7 +18,7 @@ the Mission Control site (https://mc2.edencom.link) to RC2.
 - It reads the open citadel fuel tasks from rc2.goonfleet.com with your own RC2
   login. You log in on RC2 itself; the extension never asks for your password.
 - It claims tasks on RC2 only after you confirm them in the claim panel of
-  the extension, one task at a time. The panel shows in the top right of the
+  the extension, one task at a time. The panel shows at the top of the
   Mission Control page.
 - Optional: it reads the location, ship and clones of your cyno characters
   from your Edencom Link account, so that the site can plan the cynos.

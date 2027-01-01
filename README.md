@@ -20,15 +20,16 @@ small animations. The drawings (the map, the route marks) take their colors from
 Settings has a list of color schemes. Each scheme has a light and a dark palette, and the pilot can
 select auto (the system setting), light or dark. `src/ui/schemes.js` holds the palettes, and
 `src/ui/ink.js` sets the color attributes of `<body>`. The default scheme sets none, so the browser
-gives the colors. The privacy page has no scripts, and the claim panel belongs to the extension:
-both keep the colors of the browser.
+gives the colors. The privacy page has no scripts and keeps the colors of the browser.
 
-The claim panel shows in the top right of the page. The content script `extension/panel.js` puts
-it there as a frame of the extension in a closed shadow root, so the page cannot read it or press
-Claim. Claim is on only while Chrome says that the button is fully visible (IntersectionObserver
-v2), so the page cannot hide the panel and get a click through it. When the panel goes away, the
-claim is cancelled. A tab that has no content script (it was open before the extension came) gets
-the panel in a window of its own.
+The claim panel belongs to the extension and has the colors of Central Command, because it gives
+the site access to Central Command. It slides in from the top middle, like the panels of the site
+from their sides. The content script `extension/panel.js` puts it in the page as a frame of the
+extension in a closed shadow root, so the page cannot read it or press Claim. Claim is on only
+while Chrome says that the button is fully visible (IntersectionObserver v2), so the page cannot
+hide the panel and get a click through it. When the panel goes away, the claim is cancelled. A tab
+that has no content script (it was open before the extension came) gets the panel in a window of
+its own.
 
 A narrow window gets one column from `src/ui/useNarrow.js`, not from CSS.
 

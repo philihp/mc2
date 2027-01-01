@@ -1,5 +1,5 @@
-// The claim panel. The worker shows it in the top right of the site's page, as
-// a frame of the extension (or, if it cannot, in a window of its own). The site
+// The claim panel. The worker shows it at the top of the site's page, as a
+// frame of the extension (or, if it cannot, in a window of its own). The site
 // cannot read or press anything in a frame of the extension. RC2 text goes in
 // as text, never as HTML.
 //
@@ -106,15 +106,21 @@ when(always(window.top !== window && typeof IntersectionObserver !== 'undefined'
 
 // ---------- height ----------
 
-// Tell the worker how tall the panel is, so that the frame fits it.
+// Tell the worker how tall the panel is, so that the frame fits it. The first
+// height also slides the panel in, so it goes out after the list is complete.
 const resize = pipe(
-  always(document.documentElement),
-  prop('scrollHeight'),
+  always(document.body),
+  prop('offsetHeight'),
   objOf('height'),
   mergeRight({ type: 'resize', request }),
   send,
 )
-typeof ResizeObserver === 'undefined' ? resize() : new ResizeObserver(resize).observe(document.body)
+// Chrome does not run observers in a frame that is out of view, so the first
+// height goes out by itself.
+const fit = () => {
+  resize()
+  new ResizeObserver(resize).observe(document.body)
+}
 
 // ---------- the claim ----------
 
@@ -157,7 +163,7 @@ const show = ifElse(
   ]),
 )
 
-send({ type: 'get', request }).then(show)
+send({ type: 'get', request }).then(show).then(fit)
 
 $('claim').addEventListener('click', thunkify(answer)(true))
 $('cancel').addEventListener('click', cancel)

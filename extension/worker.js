@@ -1,6 +1,6 @@
 // Service worker. Answers messages from the Mission Control site only.
 // A claim waits for the pilot in the claim panel: a frame of the extension that
-// the content script panel.js puts in the top right of the site's page. When
+// the content script panel.js puts at the top of the site's page. When
 // the tab has no content script (a page that was open before the extension
 // came), the panel opens in a window of its own.
 // It never logs RC2 data and never reads or stores cookies or passwords.

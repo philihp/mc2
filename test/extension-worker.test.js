@@ -184,8 +184,10 @@ test('the confirmation window lists the items and answers', async () => {
     getElementById: (id) => nodes[id],
     createElement: element,
     addEventListener: () => {},
-    documentElement: { scrollHeight: 300 },
-    body: {},
+    body: { offsetHeight: 300 },
+  }
+  globalThis.ResizeObserver = class {
+    observe() {}
   }
   const ports = []
   globalThis.chrome = {
@@ -222,8 +224,8 @@ test('the confirmation window lists the items and answers', async () => {
   await tick()
   assert.deepEqual(ports, [{ name: 'req-1' }])
   assert.deepEqual(sent, [
-    { type: 'resize', request: 'req-1', height: 300 },
     { type: 'get', request: 'req-1' },
+    { type: 'resize', request: 'req-1', height: 300 },
     { type: 'answer', request: 'req-1', confirmed: true },
   ])
   assert.equal(closed, true)
