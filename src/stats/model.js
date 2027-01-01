@@ -18,6 +18,9 @@ import {
   times,
   toPairs,
   uniqBy,
+  uniq,
+  sortBy,
+  identity,
 } from 'ramda'
 import {
   BLOPS_LY,
@@ -38,8 +41,9 @@ import {
 import { parseNotes } from '../rc2/tasks.js'
 
 export const HOUR = 3600000
-// Tasks that a pilot completes with less than this time between them are one mission.
-export const MISSION_GAP = 2 * HOUR
+// The tasks of one mission are all completed within this time of each other
+// (the owner, 2027-01-01): no task is later than this after the first one.
+export const MISSION_GAP = 6 * HOUR
 export const OZONE_M3 = 0.4
 export const TOP = 20
 
@@ -111,7 +115,7 @@ export const missionsOf = (tasks) =>
   reduce(
     (acc, task) => {
       const last = acc[acc.length - 1]
-      if (last && task.at - last[last.length - 1].at <= MISSION_GAP) last.push(task)
+      if (last && task.at - last[0].at <= MISSION_GAP) last.push(task)
       else acc.push([task])
       return acc
     },
@@ -249,6 +253,13 @@ const tally = (key, size) => (xs) => {
 }
 const ranked = (f) => pipe(toPairs, sortWith([descend(f), ascend(([key]) => key)]))
 
+// The day of the year (0 = 1 January, UTC) of a task.
+const DAY = 86400000
+export const dayOfYear = (at) =>
+  Math.floor((at - Date.UTC(new Date(at).getUTCFullYear(), 0, 1)) / DAY)
+// The days of the year with a task, each day one time, first day first.
+const daysOf = pipe(map(pipe(prop('at'), dayOfYear)), uniq, sortBy(identity))
+
 export const pilotStats = (routes) => (tasks) => {
   const located = filter((t) => t.ly !== null, tasks)
   const hauls = filter((t) => t.kind !== null, tasks)
@@ -266,7 +277,7 @@ export const pilotStats = (routes) => (tasks) => {
       map(([name, list]) => ({ name, region: list[0].region, tasks: list.length, ly: list[0].ly })),
     )(bySystem),
     visited: map(
-      (list) => ({ systemId: list[0].systemId, tasks: list.length }),
+      (list) => ({ systemId: list[0].systemId, tasks: list.length, days: daysOf(list) }),
       Object.values(bySystem),
     ),
     blocks: sumOf('blocks')(tasks),

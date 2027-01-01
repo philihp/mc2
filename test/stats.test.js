@@ -48,12 +48,18 @@ test('cargo: none for other notes and other types', () => {
   assert.equal(cargoOf({ type: 'Special Task', notes: 'Place 15000 fuel blocks' }).m3, 0)
 })
 
-test('missions: a gap longer than the limit starts a new mission', () => {
+test('missions: all tasks are within the limit of the first one', () => {
   const at = (id, time) => ({ id, at: time })
-  const lists = missionsOf([at(3, MISSION_GAP * 3), at(1, 0), at(2, MISSION_GAP)])
+  const lists = missionsOf([
+    at(4, MISSION_GAP * 1.5),
+    at(1, 0),
+    at(3, MISSION_GAP),
+    at(2, MISSION_GAP / 2),
+    at(5, MISSION_GAP * 3),
+  ])
   assert.deepEqual(
     lists.map((list) => list.map((t) => t.id)),
-    [[1, 2], [3]],
+    [[1, 2, 3], [4], [5]],
   )
 })
 
@@ -135,4 +141,19 @@ test('distant: three systems, no duplicates, each with a way from home', () => {
       if (t.way.kind === 'shuttle') assert.equal(t.way.jumps.length, 0)
     })
   })
+})
+
+test('the map of a pilot has the days of each visit and the day player', () => {
+  const result = report({ doc: inventedCapture(m), map: m, year: 2026 })
+  const days = result.pilots[0].visited[0].days
+  assert.ok(days.length > 0)
+  assert.deepEqual(
+    days,
+    [...new Set(days)].sort((a, b) => a - b),
+  )
+  assert.ok(days.every((d) => d >= 0 && d < 365))
+  const page = pages(result, m).find((f) => f.file !== 'index.html').html
+  assert.match(page, /<g data-days="\d+(,\d+)*">/)
+  assert.match(page, /<input type="range" min="0" max="364"/)
+  assert.match(page, /<button type="button">Play<\/button>/)
 })

@@ -141,14 +141,60 @@ const starField = (a, first) =>
     : `<use href="#${STARS}"/>`
 
 // The large map, with a red circle on each system that the pilot visited.
-export const visitedMap = (a, p, homeId) => {
+// The script of the map: one step is one day. A circle is at 100% on a day
+// with a task there, then fades with an ease-out curve on each later day.
+const FADE_DAYS = 45
+const FAINT = 0.12
+const STEP_MS = 120
+const player = (year) => `<script>
+(() => {
+  const box = document.currentScript.previousElementSibling
+  const map = box.previousElementSibling
+  const [button, bar, label] = ['button', 'input', 'tt'].map((tag) => box.querySelector(tag))
+  const marks = [...map.querySelectorAll('[data-days]')].map((el) => ({
+    el,
+    days: el.dataset.days.split(',').map(Number),
+  }))
+  const dateOf = (day) => new Date(Date.UTC(${year}, 0, 1 + day)).toISOString().slice(0, 10)
+  const lastBefore = (days, day) => days.reduce((found, d) => (d <= day ? d : found), -1)
+  const fade = (age) => ${FAINT} + ${1 - FAINT} * (1 - Math.min(1, age / ${FADE_DAYS})) ** 3
+  const show = (day) => {
+    marks.forEach(({ el, days }) => {
+      const seen = lastBefore(days, day)
+      el.setAttribute('opacity', seen < 0 ? 0 : fade(day - seen))
+    })
+    bar.value = day
+    label.textContent = dateOf(day)
+  }
+  const last = Number(bar.max)
+  const state = { timer: null }
+  const pause = () => {
+    clearInterval(state.timer)
+    state.timer = null
+    button.textContent = 'Play'
+  }
+  const step = () => (Number(bar.value) >= last ? pause() : show(Number(bar.value) + 1))
+  const play = () => {
+    if (Number(bar.value) >= last) show(0)
+    state.timer = setInterval(step, ${STEP_MS})
+    button.textContent = 'Pause'
+  }
+  button.addEventListener('click', () => (state.timer ? pause() : play()))
+  bar.addEventListener('input', () => show(Number(bar.value)))
+  show(0)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play()
+})()
+</script>`
+const daysIn = (year) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000
+
+export const visitedMap = (a, p, homeId, year) => {
   const top = new Set(map(prop('name'), p.locations))
-  const mark = ({ systemId }) => {
+  const mark = ({ systemId, days }) => {
     const xy = a.atId(systemId)
     if (!xy) return ''
     const [x, y] = map(round, xy)
     const name = a.name(systemId)
-    return `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${DOWN}" stroke-width="1.5"><title>${esc(name)}</title></circle>${top.has(name) ? `<text x="${x + 7}" y="${y + 4}" font-size="10" fill="currentColor">${esc(name)}</text>` : ''}`
+    return `<g data-days="${join(',', days)}"><circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${DOWN}" stroke-width="1.5"><title>${esc(name)}</title></circle>${top.has(name) ? `<text x="${x + 7}" y="${y + 4}" font-size="10" fill="currentColor">${esc(name)}</text>` : ''}</g>`
   }
   const home = a.atId(homeId)
   return `<svg width="${a.width}" height="${a.height}" viewBox="0 0 ${a.width} ${a.height}" role="img">
@@ -164,7 +210,9 @@ ${join(
 )}
 ${home ? `<rect x="${round(home[0] - 3)}" y="${round(home[1] - 3)}" width="6" height="6" fill="currentColor"/>` : ''}
 ${join('\n', map(mark, p.visited))}
-</svg>`
+</svg>
+<table width="${a.width}" cellpadding="2"><tr><td><button type="button">Play</button></td><td width="100%"><input type="range" min="0" max="${daysIn(year) - 1}" step="1" value="${daysIn(year) - 1}" style="width:100%"></td><td nowrap><tt>${year}-12-31</tt></td></tr></table>
+${player(year)}`
 }
 
 // A small map of the way to one system: jumps as a line, gates as dashes.
@@ -275,7 +323,7 @@ ${table(
     p.locations,
   ),
 )}
-${visitedMap(a, p, homeId)}
+${visitedMap(a, p, homeId, year)}
 <h2>Most distant tasks</h2>
 <p>Average distance of a task from ${esc(home)}: <b>${p.averageLy === null ? 'unknown' : `${ly(p.averageLy)} LY`}</b></p>
 ${join('\n', map(distantPart(a), p.distant))}`,
