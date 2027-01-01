@@ -157,3 +157,19 @@ test('the map of a pilot has the days of each visit and the day player', () => {
   assert.match(page, /<input type="range" min="0" max="364"/)
   assert.match(page, /<button type="button">Play<\/button>/)
 })
+
+test('a salvaging task has no way and no map', () => {
+  const doc = inventedCapture(m)
+  const salvage = doc.types.indexOf('Salvaging')
+  const only = {
+    ...doc,
+    tasks: doc.tasks.map(([id, , ...rest]) => [id, salvage, ...rest.slice(0, 4), '']),
+  }
+  const result = report({ doc: only, map: m, year: 2026 })
+  const pilot = result.pilots[0]
+  assert.ok(pilot.distant.length > 0)
+  assert.ok(pilot.distant.every((t) => t.way.kind === null && t.way.jumps.length === 0))
+  const page = pages(result, m).find((f) => f.file === fileOf(pilot)).html
+  const part = page.slice(page.indexOf('Most distant tasks'))
+  assert.doesNotMatch(part, /<svg|jump|gate|shuttle/i)
+})

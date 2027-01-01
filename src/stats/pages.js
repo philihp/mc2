@@ -276,7 +276,7 @@ const wayText = (way) =>
 
 const distantPart = (a) => (t) =>
   `<h3>${esc(t.systemName)}, ${esc(t.region)}: ${ly(t.ly)} LY</h3>
-<p>${day(t.at)}, ${esc(t.type)}<br><font color="${MUTED}">${esc(wayText(t.way))}</font></p>
+<p>${day(t.at)}, ${esc(t.type)}${t.way.kind === null ? '' : `<br><font color="${MUTED}">${esc(wayText(t.way))}</font>`}</p>
 ${wayMap(a, t.way)}`
 
 // ---------- one pilot ----------

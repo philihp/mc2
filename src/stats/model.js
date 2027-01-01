@@ -205,7 +205,17 @@ export const routesFrom = (m, home, dockIds, settings = DEFAULT_SETTINGS) => {
 
 // These tasks need no cargo ship: the pilot goes in a shuttle, through gates.
 export const SHUTTLE_TYPES = ['Push Butan', 'Frack Moon']
+// These tasks show no way: they are usually done during a war (the owner, 2027-01-01).
+export const NO_WAY_TYPES = ['Salvaging']
+const hasNoWay = (task) => task.kind === null && NO_WAY_TYPES.includes(task.type)
 const wayKind = (task) => task.kind ?? (SHUTTLE_TYPES.includes(task.type) ? 'shuttle' : 'jf1')
+const wayOf = (routes) => (task) =>
+  hasNoWay(task)
+    ? { kind: null, jumps: [], gates: [] }
+    : { kind: wayKind(task), ...routes.wayTo(wayKind(task), task.systemId) }
+// Which task stands for a system: cargo, then other work, then shuttle, then no way.
+const standsFirst = (t) =>
+  t.kind !== null ? 0 : hasNoWay(t) ? 3 : SHUTTLE_TYPES.includes(t.type) ? 2 : 1
 
 // ---------- all tasks of the year, with the numbers of each ----------
 
@@ -290,15 +300,11 @@ export const pilotStats = (routes) => (tasks) => {
     // The task that stands for a system: one with a cargo, then one that is
     // not a shuttle task, then the first.
     distant: pipe(
-      sortWith([
-        ascend((t) => (t.kind !== null ? 0 : SHUTTLE_TYPES.includes(t.type) ? 2 : 1)),
-        ascend(prop('at')),
-        ascend(prop('id')),
-      ]),
+      sortWith([ascend(standsFirst), ascend(prop('at')), ascend(prop('id'))]),
       uniqBy(prop('systemId')),
       sortWith([descend(prop('ly')), ascend(prop('systemName'))]),
       take(3),
-      map((t) => ({ ...t, way: { kind: wayKind(t), ...routes.wayTo(wayKind(t), t.systemId) } })),
+      map((t) => ({ ...t, way: wayOf(routes)(t) })),
     )(located),
     methods: pipe(
       groupBy(prop('kind')),
