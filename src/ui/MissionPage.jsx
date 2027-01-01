@@ -276,15 +276,14 @@ function Load({ mission }) {
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 
-// The claim of a mission. The extension opens its own window; this page only
+// The claim of a mission. The extension shows its own panel; this page only
 // waits for the answer and shows the result for each task.
 function Claim({ mission, tasks, claim, onRun, onPlanAgain, disabled }) {
   const nameOf = (id) => tasks.get(id)?.name ?? String(id)
   if (claim.status === 'waiting')
     return (
       <p>
-        <progress aria-label="Waiting for the extension" /> Confirm the claim in the extension
-        window.
+        <progress aria-label="Waiting for the extension" /> Confirm the claim in the extension.
       </p>
     )
   if (claim.status === 'done') {

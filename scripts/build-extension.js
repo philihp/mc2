@@ -3,6 +3,7 @@
 // --dev also permits http://localhost/* for development builds.
 // --store makes the package for the Chrome Web Store: no localhost, no "key"
 // (the store gives the extension its own ID), and dist-extension.zip.
+// panel.js, the content script, has no imports and is copied as it is.
 // The two scripts, worker.js and confirm.js, are bundled with Ramda by Vite,
 // not minified, so that a reviewer can read them. Ramda goes into a shared
 // chunk that both import. The other files are copied as they are.
@@ -21,7 +22,7 @@ const src = new URL('../extension/', import.meta.url)
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 readdirSync(src)
-  .filter((file) => file !== 'manifest.json' && !file.endsWith('.js'))
+  .filter((file) => file !== 'manifest.json' && (!file.endsWith('.js') || file === 'panel.js'))
   .forEach((file) => cpSync(new URL(file, src), new URL(file, out), { recursive: true }))
 
 const ENTRIES = ['worker', 'confirm']
@@ -51,7 +52,10 @@ await build({
 })
 
 const manifest = JSON.parse(readFileSync(new URL('manifest.json', src)))
-manifest.externally_connectable.matches = [`${origin}/*`, ...(dev ? ['http://localhost/*'] : [])]
+const matches = [`${origin}/*`, ...(dev ? ['http://localhost/*'] : [])]
+manifest.externally_connectable.matches = matches
+manifest.content_scripts.forEach((script) => (script.matches = matches))
+manifest.web_accessible_resources.forEach((resource) => (resource.matches = matches))
 if (dev) manifest.name += ' (development)'
 if (store) delete manifest.key
 writeFileSync(new URL('manifest.json', out), `${JSON.stringify(manifest, null, 2)}\n`)
