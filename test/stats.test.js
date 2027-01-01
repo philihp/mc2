@@ -113,9 +113,24 @@ test('leaderboard: places and the place of the month before', () => {
 })
 
 test('pages: one for each pilot and the index', () => {
-  const all = pages(result)
+  const all = pages(result, m)
   assert.equal(all.length, result.pilots.length + 1)
   assert.equal(new Set(all.map((p) => p.file)).size, all.length)
   assert.ok(all[0].html.includes(fileOf(result.pilots[0])))
   all.forEach((p) => assert.ok(p.html.startsWith('<!doctype html>')))
+})
+
+test('distant: three systems, no duplicates, each with a way from home', () => {
+  result.pilots.forEach((p) => {
+    assert.ok(p.distant.length <= 3)
+    assert.equal(new Set(p.distant.map((t) => t.systemId)).size, p.distant.length)
+    p.distant.forEach((t) => {
+      const ids = [...t.way.jumps, ...t.way.gates]
+      // A system with no gate to the rest of the map has no way.
+      if (ids.length === 0) return
+      assert.equal(ids[0], result.homeId)
+      assert.equal(ids[ids.length - 1], t.systemId)
+      if (t.way.kind === 'shuttle') assert.equal(t.way.jumps.length, 0)
+    })
+  })
 })

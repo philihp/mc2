@@ -45,6 +45,7 @@ const TYPES = [
   'Jump Freighter Run / Hauler Run',
   'Special Task',
   'Salvaging',
+  'Frack Moon',
 ]
 const NOTES = [
   (r) =>
@@ -53,6 +54,7 @@ const NOTES = [
   () => 'invented haul\n(1 of 4)',
   () => 'invented work\n(2 of 9)',
   () => '',
+  () => 'Fracking Moon Invented',
 ]
 const DRILL = (r) =>
   `Pick up drill output. Place 4.000 fuel blocks and ${150000 + Math.floor(r() * 50000)} Magmatic Gas in moondrill Invented Drill`

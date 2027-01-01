@@ -23,7 +23,7 @@ const map = loadMap(JSON.parse(readFileSync(new URL('../data/map.json', import.m
 
 const result = report({ doc, map, year })
 mkdirSync(folder, { recursive: true })
-forEach(({ file: name, html }) => writeFileSync(join(folder, name), html), pages(result))
+forEach(({ file: name, html }) => writeFileSync(join(folder, name), html), pages(result, map))
 
 const hauls = result.pilots.reduce((n, p) => n + p.methods.reduce((k, m) => k + m.tasks, 0), 0)
 console.log(

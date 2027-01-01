@@ -17,6 +17,7 @@ import {
   take,
   times,
   toPairs,
+  uniqBy,
 } from 'ramda'
 import {
   BLOPS_LY,
@@ -144,20 +145,37 @@ export const routesFrom = (m, home, dockIds, settings = DEFAULT_SETTINGS) => {
   const jf = jumpRoutesFrom(jumpGraph(m, [...docks, home], settings.maxLy), home)
   const blops = jumpRoutesFrom(jumpGraph(m, [...open, home], BLOPS_LY), home)
   const direct = (id) => (m.systems.has(id) ? distanceById(m, home, id) : null)
+  // The dock nearest to a system by gates, as [stop, gate path from the system].
   const jfStop = (id) =>
     pipe(
       filter(([stop]) => docks.has(stop) && jf.has(stop)),
       sortWith([ascend(([, path]) => path.length), ascend(([stop]) => stop)]),
-      (near) => near[0]?.[0] ?? null,
+      (near) => near[0] ?? [null, []],
     )(m.systems.has(id) ? [...gateReach(m, id, settings.maxGates).entries()] : [])
+  const stopOf = (kind, id) => (kind === 'blops-covops' ? [id, [id]] : jfStop(id))
+  const routesOf = (kind) => (kind === 'blops-covops' ? blops : jf)
   // Light-years that the cargo of a task in this system moves, or null.
   const routeLy = (kind, id) => {
-    const stop = kind === 'blops-covops' ? id : jfStop(id)
-    const routes = kind === 'blops-covops' ? blops : jf
-    return (stop === null ? undefined : routes.get(stop)?.ly) ?? direct(id)
+    const [stop] = stopOf(kind, id)
+    return (stop === null ? undefined : routesOf(kind).get(stop)?.ly) ?? direct(id)
   }
-  return { direct, routeLy }
+  const gates = gateReach(m, home, m.systems.size)
+  const walk = (routes, id, acc = []) =>
+    id === null ? acc : walk(routes, routes.get(id).prev, [id, ...acc])
+  // The way to a system: { jumps: [home, ..., stop], gates: [stop, ..., system] }.
+  // A shuttle, and a ship with no jump route, takes the gates from home.
+  const wayTo = (kind, id) => {
+    const [stop, toStop] = kind === 'shuttle' ? [null, []] : stopOf(kind, id)
+    return stop !== null && routesOf(kind).has(stop)
+      ? { jumps: walk(routesOf(kind), stop), gates: [...toStop].reverse() }
+      : { jumps: [], gates: gates.get(id) ?? [] }
+  }
+  return { direct, routeLy, wayTo }
 }
+
+// These tasks need no cargo ship: the pilot goes in a shuttle, through gates.
+export const SHUTTLE_TYPES = ['Push Butan', 'Frack Moon']
+const wayKind = (task) => task.kind ?? (SHUTTLE_TYPES.includes(task.type) ? 'shuttle' : 'jf1')
 
 // ---------- all tasks of the year, with the numbers of each ----------
 
@@ -205,7 +223,7 @@ const tally = (key, size) => (xs) => {
 }
 const ranked = (f) => pipe(toPairs, sortWith([descend(f), ascend(([key]) => key)]))
 
-export const pilotStats = (tasks) => {
+export const pilotStats = (routes) => (tasks) => {
   const located = filter((t) => t.ly !== null, tasks)
   const hauls = filter((t) => t.kind !== null, tasks)
   const bySystem = groupBy(prop('systemName'), tasks)
@@ -221,13 +239,24 @@ export const pilotStats = (tasks) => {
       take(10),
       map(([name, list]) => ({ name, region: list[0].region, tasks: list.length, ly: list[0].ly })),
     )(bySystem),
+    visited: map(
+      (list) => ({ systemId: list[0].systemId, tasks: list.length }),
+      Object.values(bySystem),
+    ),
     blocks: sumOf('blocks')(tasks),
     gas: sumOf('gas')(tasks),
     ozone: sumOf('ozone')(tasks),
     m3: sumOf('m3')(tasks),
     lykm3: sumOf('lykm3')(tasks),
     averageLy: located.length ? mean(map(prop('ly'), located)) : null,
-    distant: take(10, sortWith([descend(prop('ly')), ascend(prop('at'))], located)),
+    // The three most distant systems, each with its first task and the way there.
+    distant: pipe(
+      sortWith([ascend(prop('at')), ascend(prop('id'))]),
+      uniqBy(prop('systemId')),
+      sortWith([descend(prop('ly')), ascend(prop('systemName'))]),
+      take(3),
+      map((t) => ({ ...t, way: { kind: wayKind(t), ...routes.wayTo(wayKind(t), t.systemId) } })),
+    )(located),
     methods: pipe(
       groupBy(prop('kind')),
       toPairs,
@@ -243,12 +272,13 @@ export const pilotStats = (tasks) => {
   }
 }
 
-export const allPilots = pipe(
-  groupBy((t) => String(t.pilotId)),
-  Object.values,
-  map(pilotStats),
-  sortWith([descend(prop('lykm3')), descend(prop('tasks')), ascend(prop('pilot'))]),
-)
+export const allPilots = (routes) =>
+  pipe(
+    groupBy((t) => String(t.pilotId)),
+    Object.values,
+    map(pilotStats(routes)),
+    sortWith([descend(prop('lykm3')), descend(prop('tasks')), ascend(prop('pilot'))]),
+  )
 
 // ---------- the leaderboard ----------
 
@@ -282,9 +312,14 @@ export const leaderboard = (tasks, size = TOP) => {
 
 export const report = ({ doc, map: m, year, home = 'R4N-LD' }) => {
   const homeId = systemIdByName(m, home)
-  const tasks = enrich(
-    filter(inYear(year), decode(doc)),
-    routesFrom(m, homeId, doc.dock_systems ?? []),
-  )
-  return { year, home, tasks: tasks.length, pilots: allPilots(tasks), board: leaderboard(tasks) }
+  const routes = routesFrom(m, homeId, doc.dock_systems ?? [])
+  const tasks = enrich(filter(inYear(year), decode(doc)), routes)
+  return {
+    year,
+    home,
+    homeId,
+    tasks: tasks.length,
+    pilots: allPilots(routes)(tasks),
+    board: leaderboard(tasks),
+  }
 }

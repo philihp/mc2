@@ -1,7 +1,8 @@
 // The pages of the pilot statistics, as HTML text. The look is the default
 // look of the site: the HTML of 1999, with tables, HR and the colors of the
 // browser. The drawings are SVG with the colors of the default scheme.
-import { addIndex, join, map, pipe, times } from 'ramda'
+import { addIndex, filter, head, join, last, map, pipe, prop, times, uniq } from 'ramda'
+import { atlas } from './atlas.js'
 import { KIND_NAMES } from './model.js'
 
 const mapIndexed = addIndex(map)
@@ -130,9 +131,109 @@ ${join('\n', [...rings, ...spokes, ...mapIndexed(wedge, values), ...labels])}
 </svg>`
 }
 
+// ---------- maps ----------
+
+const STARS = 'stars'
+const round = (n) => Math.round(n * 10) / 10
+const starField = (a, first) =>
+  first
+    ? `<defs><path id="${STARS}" d="${a.stars}" stroke="${MUTED}" stroke-width="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></defs><use href="#${STARS}"/>`
+    : `<use href="#${STARS}"/>`
+
+// The large map, with a red circle on each system that the pilot visited.
+export const visitedMap = (a, p, homeId) => {
+  const top = new Set(map(prop('name'), p.locations))
+  const mark = ({ systemId }) => {
+    const xy = a.atId(systemId)
+    if (!xy) return ''
+    const [x, y] = map(round, xy)
+    const name = a.name(systemId)
+    return `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${DOWN}" stroke-width="1.5"><title>${esc(name)}</title></circle>${top.has(name) ? `<text x="${x + 7}" y="${y + 4}" font-size="10" fill="currentColor">${esc(name)}</text>` : ''}`
+  }
+  const home = a.atId(homeId)
+  return `<svg width="${a.width}" height="${a.height}" viewBox="0 0 ${a.width} ${a.height}" role="img">
+${starField(a, true)}
+<rect x="0" y="0" width="${a.width}" height="${a.height}" fill="none" stroke="${MUTED}"/>
+${join(
+  '',
+  map(
+    (r) =>
+      `<text x="${round(r.at[0])}" y="${round(r.at[1])}" text-anchor="middle" font-size="9" fill="${MUTED}">${esc(r.name)}</text>`,
+    a.regions,
+  ),
+)}
+${home ? `<rect x="${round(home[0] - 3)}" y="${round(home[1] - 3)}" width="6" height="6" fill="currentColor"/>` : ''}
+${join('\n', map(mark, p.visited))}
+</svg>`
+}
+
+// A small map of the way to one system: jumps as a line, gates as dashes.
+export const wayMap = (a, way) => {
+  const W = 420
+  const H = 280
+  const ids = [...way.jumps, ...way.gates]
+  const points = filter(Boolean, map(a.atId, ids))
+  if (points.length === 0) return ''
+  const xs = map(head, points)
+  const ys = map(last, points)
+  const w = Math.max(
+    60,
+    (Math.max(...xs) - Math.min(...xs)) * 1.3,
+    (Math.max(...ys) - Math.min(...ys)) * 1.3 * (W / H),
+  )
+  const h = (w * H) / W
+  const x0 = (Math.max(...xs) + Math.min(...xs)) / 2 - w / 2
+  const y0 = (Math.max(...ys) + Math.min(...ys)) / 2 - h / 2
+  const f = w / W
+  const line = (list, dash) => {
+    const d = join(
+      ' ',
+      map((id) => map(round, a.atId(id)).join(','), filter(a.atId, list)),
+    )
+    return list.length > 1
+      ? `<polyline points="${d}" fill="none" stroke="${dash ? 'currentColor' : BAR}" stroke-width="${round(1.5 * f)}"${dash ? ` stroke-dasharray="${round(4 * f)} ${round(3 * f)}"` : ''}/>`
+      : ''
+  }
+  const dot = (id) => {
+    const [x, y] = map(round, a.atId(id))
+    return `<circle cx="${x}" cy="${y}" r="${round(3 * f)}" fill="${BAR}"/>`
+  }
+  const label = (id) => {
+    const [x, y] = map(round, a.atId(id))
+    return `<text x="${round(x + 6 * f)}" y="${round(y + 4 * f)}" font-size="${round(11 * f)}" fill="currentColor">${esc(a.name(id))}</text>`
+  }
+  const end = ids[ids.length - 1]
+  const [ex, ey] = map(round, a.atId(end))
+  const named = uniq([ids[0], ...way.jumps, end])
+  return `<svg width="${W}" height="${H}" viewBox="${round(x0)} ${round(y0)} ${round(w)} ${round(h)}" role="img">
+<rect x="${round(x0)}" y="${round(y0)}" width="${round(w)}" height="${round(h)}" fill="none" stroke="${MUTED}" stroke-width="${round(f)}"/>
+${starField(a, false)}
+${line(way.jumps, false)}${line(way.gates, true)}
+${join('', map(dot, way.jumps))}
+<circle cx="${ex}" cy="${ey}" r="${round(6 * f)}" fill="none" stroke="${DOWN}" stroke-width="${round(1.5 * f)}"/>
+${join('', map(label, filter(a.atId, named)))}
+</svg>`
+}
+
+const steps = (n, one, many) => `${n} ${n === 1 ? one : many}`
+const wayText = (way) =>
+  join(
+    ', ',
+    filter(Boolean, [
+      way.kind === 'shuttle' ? 'shuttle' : KIND_NAMES[way.kind],
+      way.jumps.length > 1 && steps(way.jumps.length - 1, 'jump', 'jumps'),
+      way.gates.length > 1 && steps(way.gates.length - 1, 'gate', 'gates'),
+    ]),
+  )
+
+const distantPart = (a) => (t) =>
+  `<h3>${esc(t.systemName)}, ${esc(t.region)}: ${ly(t.ly)} LY</h3>
+<p>${day(t.at)}, ${esc(t.type)}<br><font color="${MUTED}">${esc(wayText(t.way))}</font></p>
+${wayMap(a, t.way)}`
+
 // ---------- one pilot ----------
 
-export const pilotPage = (p, { year, home, place, pilots }) =>
+export const pilotPage = (p, { year, home, homeId, place, pilots, atlas: a }) =>
   page(
     `${p.pilot} ${year}`,
     `<p><a href="index.html">Leaderboard ${year}</a></p>
@@ -171,21 +272,10 @@ ${table(
     p.locations,
   ),
 )}
+${visitedMap(a, p, homeId)}
 <h2>Most distant tasks</h2>
 <p>Average distance of a task from ${esc(home)}: <b>${p.averageLy === null ? 'unknown' : `${ly(p.averageLy)} LY`}</b></p>
-${table(
-  ['Date', 'System', 'Region', 'Type', 'LY'],
-  map(
-    (t) => [
-      day(t.at),
-      esc(t.systemName),
-      esc(t.region),
-      esc(t.type),
-      `<div align="right">${ly(t.ly)}</div>`,
-    ],
-    p.distant,
-  ),
-)}`,
+${join('\n', map(distantPart(a), p.distant))}`,
   )
 
 // ---------- the leaderboard ----------
@@ -282,14 +372,17 @@ ${table(
   )
 }
 
-// report → [{ file, html }]
-export const pages = (report) => [
-  { file: 'index.html', html: indexPage(report) },
-  ...mapIndexed(
-    (p, i) => ({
-      file: fileOf(p),
-      html: pilotPage(p, { ...report, place: i + 1, pilots: report.pilots.length }),
-    }),
-    report.pilots,
-  ),
-]
+// report and the map → [{ file, html }]
+export const pages = (report, m) => {
+  const a = atlas(m)
+  return [
+    { file: 'index.html', html: indexPage(report) },
+    ...mapIndexed(
+      (p, i) => ({
+        file: fileOf(p),
+        html: pilotPage(p, { ...report, place: i + 1, pilots: report.pilots.length, atlas: a }),
+      }),
+      report.pilots,
+    ),
+  ]
+}
