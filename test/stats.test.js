@@ -57,11 +57,13 @@ test('missions: a gap longer than the limit starts a new mission', () => {
   )
 })
 
-test('kind: the smallest set of ships for the cargo', () => {
+test('kind: the smallest set of ships for the cargo, in one trip', () => {
   assert.equal(kindOf(21734), 'blops-covops')
   assert.equal(kindOf(75000), 'jf1')
+  assert.equal(kindOf(JF_LOAD), 'jf1')
   assert.equal(kindOf(JF_LOAD + 1), 'jf2')
-  assert.equal(kindOf(JF_LOAD * 3), 'jf2-trips')
+  assert.equal(kindOf(JF_LOAD + 373080), 'jf2')
+  assert.equal(kindOf(JF_LOAD + 373081), 'jf3')
 })
 
 const doc = inventedCapture(m, { seed: 3, tasks: 1500 })

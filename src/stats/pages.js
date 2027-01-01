@@ -1,9 +1,9 @@
 // The pages of the pilot statistics, as HTML text. The look is the default
 // look of the site: the HTML of 1999, with tables, HR and the colors of the
 // browser. The drawings are SVG with the colors of the default scheme.
-import { addIndex, filter, head, join, last, map, pipe, prop, times, uniq } from 'ramda'
+import { addIndex, filter, head, join, last, map, pipe, prop, sortBy, times, uniq } from 'ramda'
 import { atlas } from './atlas.js'
-import { KIND_NAMES } from './model.js'
+import { freightersOf, kindName } from './model.js'
 
 const mapIndexed = addIndex(map)
 const MUTED = '#808080'
@@ -220,7 +220,7 @@ const wayText = (way) =>
   join(
     ', ',
     filter(Boolean, [
-      way.kind === 'shuttle' ? 'shuttle' : KIND_NAMES[way.kind],
+      way.kind === 'shuttle' ? 'shuttle' : kindName(way.kind),
       way.jumps.length > 1 && steps(way.jumps.length - 1, 'jump', 'jumps'),
       way.gates.length > 1 && steps(way.gates.length - 1, 'gate', 'gates'),
     ]),
@@ -254,7 +254,10 @@ ${
   p.methods.length
     ? table(
         ['Ships', 'Missions', 'Tasks', 'm&sup3;', 'LY&middot;km&sup3;'],
-        map((m) => [KIND_NAMES[m.kind], m.missions, m.tasks, m.m3, m.lykm3], p.methods),
+        map(
+          (m) => [kindName(m.kind), m.missions, m.tasks, m.m3, m.lykm3],
+          sortBy((m) => freightersOf(m.kind), p.methods),
+        ),
       )
     : `<p><font color="${MUTED}">No task with a cargo in its notes.</font></p>`
 }

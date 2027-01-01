@@ -25,6 +25,7 @@ import {
   MAX_SECURITY,
   VOLUME,
   delugeHold,
+  freighterHold,
   fuelCapacity,
 } from '../config.js'
 import {
@@ -118,20 +119,23 @@ export const missionsOf = (tasks) =>
     sortWith([ascend(prop('at')), ascend(prop('id'))], tasks),
   )
 
-export const KIND_NAMES = {
-  'blops-covops': 'Blops + Deluge',
-  jf1: '1 Jump Freighter',
-  jf2: '2 Jump Freighters',
-  'jf2-trips': '2 Jump Freighters, more than one trip',
+// 'blops-covops', or 'jf' with the number of jump freighters: 'jf1', 'jf2', ...
+export const freightersOf = (kind) => Number(/^jf(\d+)$/.exec(kind ?? '')?.[1] ?? 0)
+export const kindName = (kind) => {
+  const n = freightersOf(kind)
+  if (n === 0) return 'Blops + Deluge'
+  return n === 1 ? '1 Jump Freighter' : `${n} Jump Freighters`
 }
 
-// The smallest set of ships that carries the cargo of a mission.
-export const kindOf = (m3) => {
-  const jf2 = fuelCapacity({ ...DEFAULT_SETTINGS, kind: 'jf2' })
-  if (m3 <= delugeHold(DEFAULT_SETTINGS.upwellHauler)) return 'blops-covops'
-  if (m3 <= JF_LOAD) return 'jf1'
-  return m3 <= jf2 ? 'jf2' : 'jf2-trips'
-}
+// The hold of one more jump freighter. The first one also carries the packed hauler.
+const MORE_LOAD = freighterHold(DEFAULT_SETTINGS)
+
+// The smallest set of ships that carries the cargo of a mission in one trip.
+// A pilot can have many jump freighters (the owner, 2027-01-01).
+export const kindOf = (m3) =>
+  m3 <= delugeHold(DEFAULT_SETTINGS.upwellHauler)
+    ? 'blops-covops'
+    : `jf${1 + Math.max(0, Math.ceil((m3 - JF_LOAD) / MORE_LOAD))}`
 
 // The routes from home. A jump freighter jumps between systems with a dock and
 // stops at the dock nearest to the task. A black ops jumps to any low or null
