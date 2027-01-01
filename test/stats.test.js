@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { loadMap } from '../src/planner/map.js'
+import { loadMap, systemIdByName } from '../src/planner/map.js'
 import {
   FUEL_TYPES,
   JF_LOAD,
@@ -11,6 +11,7 @@ import {
   leaderboard,
   missionsOf,
   report,
+  routesFrom,
 } from '../src/stats/model.js'
 import { fileOf, pages } from '../src/stats/pages.js'
 import { inventedCapture } from './fixtures/archive.js'
@@ -177,4 +178,18 @@ test('the leaderboard page lists 50 pilots at most', () => {
   const index = all[0].html
   const list = index.slice(index.indexOf('<h2>Top 50 pilots</h2>'))
   assert.equal(list.match(/<a href="/g).length, 50)
+})
+
+test('no way jumps through a region where no cyno works', () => {
+  const pochven = new Set(
+    [...m.systems.values()].filter((s) => s.region === 'Pochven').map((s) => s.id),
+  )
+  assert.ok(pochven.size > 0)
+  const routes = routesFrom(m, systemIdByName(m, 'R4N-LD'), [])
+  const far = [...m.systems.values()].filter((s) => s.region === 'Aridia').slice(0, 20)
+  far.forEach((s) =>
+    ['jf1', 'blops-covops'].forEach((kind) =>
+      assert.ok(routes.wayTo(kind, s.id).jumps.every((id) => !pochven.has(id))),
+    ),
+  )
 })

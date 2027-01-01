@@ -148,12 +148,12 @@ export const kindOf = (m3) =>
 // The routes from home. A jump freighter jumps between systems with a dock and
 // stops at the dock nearest to the task. A black ops jumps to any low or null
 // security system, and stops in the system of the task.
+// No cyno works in these regions, so no ship jumps to a system there.
+export const NO_CYNO_REGIONS = ['Pochven']
 export const routesFrom = (m, home, dockIds, settings = DEFAULT_SETTINGS) => {
-  const docks = new Set(filter((id) => m.systems.has(id), dockIds))
-  const open = pipe(
-    filter((s) => s.security < MAX_SECURITY),
-    map(prop('id')),
-  )([...m.systems.values()])
+  const canCyno = (s) => s.security < MAX_SECURITY && !NO_CYNO_REGIONS.includes(s.region)
+  const docks = new Set(filter((id) => m.systems.has(id) && canCyno(m.systems.get(id)), dockIds))
+  const open = pipe(filter(canCyno), map(prop('id')))([...m.systems.values()])
   const jf = jumpRoutesFrom(jumpGraph(m, [...docks, home], settings.maxLy), home)
   const blops = jumpRoutesFrom(jumpGraph(m, [...open, home], BLOPS_LY), home)
   const direct = (id) => (m.systems.has(id) ? distanceById(m, home, id) : null)
