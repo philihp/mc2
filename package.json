@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "pretty": "prettier --write .",
     "plan:demo": "node scripts/plan-demo.js",
+    "pilot-stats": "node scripts/pilot-stats.js",
     "build:map": "node scripts/build-map.js",
     "build:extension": "node scripts/build-extension.js",
     "build:store": "node scripts/build-extension.js --store"

@@ -1,0 +1,290 @@
+// Statistics of the archived tasks of one year, for each pilot. Pure: no file,
+// no clock. The input is the capture that scripts/pilot-stats.js reads.
+import {
+  ascend,
+  countBy,
+  descend,
+  filter,
+  groupBy,
+  indexBy,
+  map,
+  mean,
+  pipe,
+  prop,
+  reduce,
+  sortWith,
+  sum,
+  take,
+  times,
+  toPairs,
+} from 'ramda'
+import {
+  BLOPS_LY,
+  DEFAULT_SETTINGS,
+  MAX_SECURITY,
+  VOLUME,
+  delugeHold,
+  fuelCapacity,
+} from '../config.js'
+import {
+  distanceById,
+  gateReach,
+  jumpGraph,
+  jumpRoutesFrom,
+  systemIdByName,
+} from '../planner/map.js'
+import { parseNotes } from '../rc2/tasks.js'
+
+export const HOUR = 3600000
+// Tasks that a pilot completes with less than this time between them are one mission.
+export const MISSION_GAP = 2 * HOUR
+export const OZONE_M3 = 0.4
+export const TOP = 20
+
+const FUEL_STRUCTURE = 'Fuel Upwell Structure'
+const FUEL_GATE = 'Fuel Stargate'
+
+// ---------- the capture → task objects ----------
+
+// doc.tasks rows: [id, type, system, assigned_to, created_by, completed_at, notes, ...]
+export const decode = (doc) =>
+  map(([id, type, sys, pilot, , completedAt, notes]) => {
+    const [systemId, systemName, region] = doc.systems[sys]
+    const [pilotId, pilotName] = doc.people[pilot] ?? [0, 'nobody']
+    return {
+      id,
+      type: doc.types[type],
+      systemId,
+      systemName,
+      region,
+      pilotId,
+      pilot: pilotName,
+      at: Date.parse(completedAt),
+      notes: doc.notes[notes] ?? '',
+    }
+  }, doc.tasks)
+
+export const inYear = (year) => (task) => new Date(task.at).getUTCFullYear() === year
+
+// ---------- cargo ----------
+
+const count = (text) => Number(String(text).replace(/[.,\s]/g, ''))
+const JF_BLOCKS = /([\d.,]+)\s+Full JF loads? of Fuel blocks/i
+const JF_OZONE = /([\d.,]+)\s+JF loads? of Liquid Ozone/i
+const NO_CARGO = { blocks: 0, gas: 0, ozone: 0, m3: 0 }
+
+// One jump freighter load: the hold, less the packed hauler.
+export const JF_LOAD = fuelCapacity({ ...DEFAULT_SETTINGS, kind: 'jf1' })
+
+const withVolume = ({ blocks = 0, gas = 0, ozone = 0 }) => ({
+  blocks,
+  gas,
+  ozone,
+  m3: blocks * VOLUME.fuelBlock + gas * VOLUME.magmaticGas + ozone * OZONE_M3,
+})
+
+// What the notes of a task say that the pilot delivered.
+export const cargoOf = ({ type, notes }) => {
+  if (type === FUEL_STRUCTURE) {
+    const exact = parseNotes(notes)
+    if (exact) return withVolume(exact)
+    const loads = JF_BLOCKS.exec(notes)
+    return loads
+      ? withVolume({ blocks: Math.floor((count(loads[1]) * JF_LOAD) / VOLUME.fuelBlock) })
+      : NO_CARGO
+  }
+  if (type === FUEL_GATE) {
+    const loads = JF_OZONE.exec(notes)
+    return loads
+      ? withVolume({ ozone: Math.floor((count(loads[1]) * JF_LOAD) / OZONE_M3) })
+      : NO_CARGO
+  }
+  return NO_CARGO
+}
+
+// ---------- method: missions, ship kind, route ----------
+
+// Sorted tasks of one pilot → lists of tasks, one list for each mission.
+export const missionsOf = (tasks) =>
+  reduce(
+    (acc, task) => {
+      const last = acc[acc.length - 1]
+      if (last && task.at - last[last.length - 1].at <= MISSION_GAP) last.push(task)
+      else acc.push([task])
+      return acc
+    },
+    [],
+    sortWith([ascend(prop('at')), ascend(prop('id'))], tasks),
+  )
+
+export const KIND_NAMES = {
+  'blops-covops': 'Blops + Deluge',
+  jf1: '1 Jump Freighter',
+  jf2: '2 Jump Freighters',
+  'jf2-trips': '2 Jump Freighters, more than one trip',
+}
+
+// The smallest set of ships that carries the cargo of a mission.
+export const kindOf = (m3) => {
+  const jf2 = fuelCapacity({ ...DEFAULT_SETTINGS, kind: 'jf2' })
+  if (m3 <= delugeHold(DEFAULT_SETTINGS.upwellHauler)) return 'blops-covops'
+  if (m3 <= JF_LOAD) return 'jf1'
+  return m3 <= jf2 ? 'jf2' : 'jf2-trips'
+}
+
+// The routes from home. A jump freighter jumps between systems with a dock and
+// stops at the dock nearest to the task. A black ops jumps to any low or null
+// security system, and stops in the system of the task.
+export const routesFrom = (m, home, dockIds, settings = DEFAULT_SETTINGS) => {
+  const docks = new Set(filter((id) => m.systems.has(id), dockIds))
+  const open = pipe(
+    filter((s) => s.security < MAX_SECURITY),
+    map(prop('id')),
+  )([...m.systems.values()])
+  const jf = jumpRoutesFrom(jumpGraph(m, [...docks, home], settings.maxLy), home)
+  const blops = jumpRoutesFrom(jumpGraph(m, [...open, home], BLOPS_LY), home)
+  const direct = (id) => (m.systems.has(id) ? distanceById(m, home, id) : null)
+  const jfStop = (id) =>
+    pipe(
+      filter(([stop]) => docks.has(stop) && jf.has(stop)),
+      sortWith([ascend(([, path]) => path.length), ascend(([stop]) => stop)]),
+      (near) => near[0]?.[0] ?? null,
+    )(m.systems.has(id) ? [...gateReach(m, id, settings.maxGates).entries()] : [])
+  // Light-years that the cargo of a task in this system moves, or null.
+  const routeLy = (kind, id) => {
+    const stop = kind === 'blops-covops' ? id : jfStop(id)
+    const routes = kind === 'blops-covops' ? blops : jf
+    return (stop === null ? undefined : routes.get(stop)?.ly) ?? direct(id)
+  }
+  return { direct, routeLy }
+}
+
+// ---------- all tasks of the year, with the numbers of each ----------
+
+export const enrich = (tasks, routes) => {
+  const cargo = new Map(map((t) => [t.id, cargoOf(t)], tasks))
+  const hauls = filter((t) => cargo.get(t.id).m3 > 0, tasks)
+  const kinds = new Map(
+    pipe(
+      groupBy((t) => String(t.pilotId)),
+      Object.values,
+      (lists) => lists.flatMap(missionsOf),
+      (missions) =>
+        missions.flatMap((mission, index) => {
+          const kind = kindOf(sum(map((t) => cargo.get(t.id).m3, mission)))
+          return mission.map((t) => [
+            t.id,
+            { kind, mission: `${t.pilotId}:${mission[0].id}:${index}` },
+          ])
+        }),
+    )(hauls),
+  )
+  return map((t) => {
+    const c = cargo.get(t.id)
+    const how = kinds.get(t.id) ?? { kind: null, mission: null }
+    const routeLy = how.kind ? routes.routeLy(how.kind, t.systemId) : null
+    return {
+      ...t,
+      ...c,
+      ...how,
+      ly: routes.direct(t.systemId),
+      routeLy,
+      lykm3: routeLy === null ? 0 : (routeLy * c.m3) / 1000,
+      month: new Date(t.at).getUTCMonth(),
+      hour: new Date(t.at).getUTCHours(),
+    }
+  }, tasks)
+}
+
+// ---------- one pilot ----------
+
+const sumOf = (key) => (xs) => sum(map(prop(key), xs))
+const tally = (key, size) => (xs) => {
+  const counts = countBy((x) => String(x[key]), xs)
+  return times((i) => counts[i] ?? 0, size)
+}
+const ranked = (f) => pipe(toPairs, sortWith([descend(f), ascend(([key]) => key)]))
+
+export const pilotStats = (tasks) => {
+  const located = filter((t) => t.ly !== null, tasks)
+  const hauls = filter((t) => t.kind !== null, tasks)
+  const bySystem = groupBy(prop('systemName'), tasks)
+  return {
+    pilotId: tasks[0].pilotId,
+    pilot: tasks[0].pilot,
+    tasks: tasks.length,
+    byMonth: tally('month', 12)(tasks),
+    byHour: tally('hour', 24)(tasks),
+    byType: ranked(([, n]) => n)(countBy(prop('type'), tasks)),
+    locations: pipe(
+      ranked(([, list]) => list.length),
+      take(10),
+      map(([name, list]) => ({ name, region: list[0].region, tasks: list.length, ly: list[0].ly })),
+    )(bySystem),
+    blocks: sumOf('blocks')(tasks),
+    gas: sumOf('gas')(tasks),
+    ozone: sumOf('ozone')(tasks),
+    m3: sumOf('m3')(tasks),
+    lykm3: sumOf('lykm3')(tasks),
+    averageLy: located.length ? mean(map(prop('ly'), located)) : null,
+    distant: take(10, sortWith([descend(prop('ly')), ascend(prop('at'))], located)),
+    methods: pipe(
+      groupBy(prop('kind')),
+      toPairs,
+      map(([kind, list]) => ({
+        kind,
+        missions: new Set(map(prop('mission'), list)).size,
+        tasks: list.length,
+        m3: sumOf('m3')(list),
+        lykm3: sumOf('lykm3')(list),
+      })),
+      sortWith([descend(prop('lykm3'))]),
+    )(hauls),
+  }
+}
+
+export const allPilots = pipe(
+  groupBy((t) => String(t.pilotId)),
+  Object.values,
+  map(pilotStats),
+  sortWith([descend(prop('lykm3')), descend(prop('tasks')), ascend(prop('pilot'))]),
+)
+
+// ---------- the leaderboard ----------
+
+// For each month, the top pilots by LY·km³. `from` is the place of the pilot
+// in the month before, or null when the pilot was not in its list.
+export const leaderboard = (tasks, size = TOP) => {
+  const months = times(
+    (month) =>
+      pipe(
+        filter((t) => t.month === month && t.lykm3 > 0),
+        groupBy((t) => String(t.pilotId)),
+        Object.values,
+        map((list) => ({
+          pilotId: list[0].pilotId,
+          pilot: list[0].pilot,
+          lykm3: sumOf('lykm3')(list),
+        })),
+        sortWith([descend(prop('lykm3')), ascend(prop('pilot'))]),
+        take(size),
+      )(tasks),
+    12,
+  )
+  return months.map((rows, month) => {
+    const before = indexBy(
+      (r) => String(r.pilotId),
+      (months[month - 1] ?? []).map((r, place) => ({ ...r, place })),
+    )
+    return rows.map((r, place) => ({ ...r, place, from: before[r.pilotId]?.place ?? null }))
+  })
+}
+
+export const report = ({ doc, map: m, year, home = 'R4N-LD' }) => {
+  const homeId = systemIdByName(m, home)
+  const tasks = enrich(
+    filter(inYear(year), decode(doc)),
+    routesFrom(m, homeId, doc.dock_systems ?? []),
+  )
+  return { year, home, tasks: tasks.length, pilots: allPilots(tasks), board: leaderboard(tasks) }
+}
