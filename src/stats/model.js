@@ -160,16 +160,25 @@ export const routesFrom = (m, home, dockIds, settings = DEFAULT_SETTINGS) => {
       sortWith([ascend(([, path]) => path.length), ascend(([stop]) => stop)]),
       (near) => (near[0] ? { stop: near[0][0], toStop: near[0][1] } : null),
     )(m.systems.has(id) ? [...gateReach(m, id, gatesOut).entries()] : [])
-  const FAR_GATES = 12
+  // Where the jump freighters stop for a task in a system: a dock of today
+  // within the gates of the settings. With none, the pilot found a place to
+  // dock then (the owner, 2027-01-01): the system of the task, or, when no
+  // ship can jump there, the nearest system by gates where one can.
+  const freighterStops = new Map()
+  const freighterStop = (id) => {
+    if (!freighterStops.has(id)) {
+      const dock = nearest(id, settings.maxGates, (stop) => docks.has(stop) && jf.has(stop))
+      const far = dock ? null : nearest(id, m.systems.size, (stop) => cyno.has(stop))
+      freighterStops.set(id, dock ? { ...dock, routes: jf } : far ? { ...far, routes: cyno } : null)
+    }
+    return freighterStops.get(id)
+  }
   // Where the jumps of a kind end for a task in this system, or null.
   const stopOf = (kind, id) => {
     if (kind === 'shuttle') return null
     if (kind === 'blops-covops')
-      return blops.has(id) ? { stop: id, toStop: [id], routes: blops } : null
-    const dock = nearest(id, settings.maxGates, (stop) => docks.has(stop) && jf.has(stop))
-    if (dock) return { ...dock, routes: jf }
-    const far = nearest(id, FAR_GATES, (stop) => cyno.has(stop))
-    return far ? { ...far, routes: cyno } : null
+      return blops.has(id) ? { stop: id, toStop: [id], routes: blops } : freighterStop(id)
+    return freighterStop(id)
   }
   // Light-years that the cargo of a task in this system moves, or null.
   const routeLy = (kind, id) => {
