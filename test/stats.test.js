@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { loadMap } from '../src/planner/map.js'
 import {
+  FUEL_TYPES,
   JF_LOAD,
   MISSION_GAP,
   cargoOf,
@@ -75,12 +76,15 @@ test('kind: the smallest set of ships for the cargo, in one trip', () => {
 const doc = inventedCapture(m, { seed: 3, tasks: 1500 })
 const result = report({ doc, map: m, year: 2026 })
 
-test('report: every task of the year is with one pilot', () => {
-  assert.equal(result.tasks, 1500)
+test('report: every fuel task of the year is with one pilot, and no other task', () => {
+  const fuelTasks = doc.tasks.filter(([, type]) => FUEL_TYPES.includes(doc.types[type])).length
+  assert.ok(fuelTasks > 0 && fuelTasks < 1500)
+  assert.equal(result.tasks, fuelTasks)
   assert.equal(
     result.pilots.reduce((n, p) => n + p.tasks, 0),
-    1500,
+    fuelTasks,
   )
+  result.pilots.forEach((p) => assert.ok(p.byType.every(([type]) => FUEL_TYPES.includes(type))))
   result.pilots.forEach((p) => {
     assert.equal(
       p.byMonth.reduce((a, b) => a + b, 0),
@@ -156,22 +160,6 @@ test('the map of a pilot has the days of each visit and the day player', () => {
   assert.match(page, /<g data-days="\d+(,\d+)*">/)
   assert.match(page, /<input type="range" min="0" max="364"/)
   assert.match(page, /<button type="button">Play<\/button>/)
-})
-
-test('a salvaging task has no way and no map', () => {
-  const doc = inventedCapture(m)
-  const salvage = doc.types.indexOf('Salvaging')
-  const only = {
-    ...doc,
-    tasks: doc.tasks.map(([id, , ...rest]) => [id, salvage, ...rest.slice(0, 4), '']),
-  }
-  const result = report({ doc: only, map: m, year: 2026 })
-  const pilot = result.pilots[0]
-  assert.ok(pilot.distant.length > 0)
-  assert.ok(pilot.distant.every((t) => t.way.kind === null && t.way.jumps.length === 0))
-  const page = pages(result, m).find((f) => f.file === fileOf(pilot)).html
-  const part = page.slice(page.indexOf('Most distant tasks'))
-  assert.doesNotMatch(part, /<svg|jump|gate|shuttle/i)
 })
 
 test('the leaderboard page lists 50 pilots at most', () => {

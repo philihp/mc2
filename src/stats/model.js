@@ -1,6 +1,7 @@
 // Statistics of the archived tasks of one year, for each pilot. Pure: no file,
 // no clock. The input is the capture that scripts/pilot-stats.js reads.
 import {
+  both,
   ascend,
   countBy,
   descend,
@@ -70,6 +71,9 @@ export const decode = (doc) =>
     }
   }, doc.tasks)
 
+// The statistics count only the fuel tasks (the owner, 2027-01-01).
+export const FUEL_TYPES = [FUEL_STRUCTURE, FUEL_GATE]
+export const isFuel = (task) => FUEL_TYPES.includes(task.type)
 export const inYear = (year) => (task) => new Date(task.at).getUTCFullYear() === year
 
 // ---------- cargo ----------
@@ -362,7 +366,7 @@ export const leaderboard = (tasks, size = TOP) => {
 export const report = ({ doc, map: m, year, home = 'R4N-LD' }) => {
   const homeId = systemIdByName(m, home)
   const routes = routesFrom(m, homeId, doc.dock_systems ?? [])
-  const tasks = enrich(filter(inYear(year), decode(doc)), routes)
+  const tasks = enrich(filter(both(inYear(year), isFuel), decode(doc)), routes)
   return {
     year,
     home,
