@@ -20,8 +20,15 @@ small animations. The drawings (the map, the route marks) take their colors from
 Settings has a list of color schemes. Each scheme has a light and a dark palette, and the pilot can
 select auto (the system setting), light or dark. `src/ui/schemes.js` holds the palettes, and
 `src/ui/ink.js` sets the color attributes of `<body>`. The default scheme sets none, so the browser
-gives the colors. The privacy page has no scripts, and the claim window belongs to the extension:
+gives the colors. The privacy page has no scripts, and the claim panel belongs to the extension:
 both keep the colors of the browser.
+
+The claim panel shows in the top right of the page. The content script `extension/panel.js` puts
+it there as a frame of the extension in a closed shadow root, so the page cannot read it or press
+Claim. Claim is on only while Chrome says that the button is fully visible (IntersectionObserver
+v2), so the page cannot hide the panel and get a click through it. When the panel goes away, the
+claim is cancelled. A tab that has no content script (it was open before the extension came) gets
+the panel in a window of its own.
 
 A narrow window gets one column from `src/ui/useNarrow.js`, not from CSS.
 
@@ -136,7 +143,7 @@ MC_ORIGIN=https://mc2.edencom.link pnpm build:extension
 
 The extension is written in point-free Ramda. `pnpm build:extension` bundles its two scripts
 with Vite into `dist-extension/` (`worker.js`, `confirm.js` and a shared `ramda.js`, not
-minified). Load `dist-extension/`, not `extension/`: Chrome cannot resolve `import 'ramda'`.
+minified), and copies the content script `panel.js`, which has no imports. Load `dist-extension/`, not `extension/`: Chrome cannot resolve `import 'ramda'`.
 
 The build also writes `dist/sw.js`, a service worker that keeps every file of
 the site (the app and `/welcome/`). After the first visit the app starts with

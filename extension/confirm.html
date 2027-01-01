@@ -5,13 +5,20 @@
     <meta name="color-scheme" content="light dark" />
     <title>Mission Control: confirm the claim</title>
   </head>
-  <body>
-    <p>
-      <b>Mission Control</b>
-      <font color="#808080"><span id="origin"></span></font>
-    </p>
+  <body style="font-family: serif; font-size: medium">
+    <table width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td>
+          <b>Mission Control</b>
+          <font color="#808080"><span id="origin"></span> &rarr; rc2.goonfleet.com</font>
+        </td>
+        <td align="right" valign="top">
+          <button id="close" type="button" aria-label="Cancel">&times;</button>
+        </td>
+      </tr>
+    </table>
     <hr />
-    <h1 id="title">Claim tasks in RC2</h1>
+    <h2 id="title">Claim tasks in RC2</h2>
     <table id="items" border="1" cellpadding="4" width="100%"></table>
     <p id="gone" hidden><font color="#808080">This claim is no longer open.</font></p>
     <p>

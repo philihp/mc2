@@ -6,7 +6,9 @@ import assert from 'node:assert/strict'
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const fakeChrome = () => {
-  const listeners = { external: [], internal: [], removed: [] }
+  const listeners = { external: [], internal: [], removed: [], connect: [] }
+  const tabMessages = []
+  const tabs = { live: true }
   const store = {}
   const windows = []
   const removedWindows = []
@@ -17,6 +19,14 @@ const fakeChrome = () => {
       getURL: (path) => `chrome-extension://ext-id/${path}`,
       onMessageExternal: { addListener: (fn) => listeners.external.push(fn) },
       onMessage: { addListener: (fn) => listeners.internal.push(fn) },
+      onConnect: { addListener: (fn) => listeners.connect.push(fn) },
+    },
+    tabs: {
+      sendMessage: async (tabId, message, options) => {
+        if (!tabs.live) throw new Error('Could not establish connection.')
+        tabMessages.push([tabId, message, options])
+        return true
+      },
     },
     storage: {
       local: {
@@ -35,7 +45,7 @@ const fakeChrome = () => {
       getRedirectURL: (path) => `https://ext-id.chromiumapp.org/${path}`,
     },
   }
-  return { chrome, listeners, store, windows, removedWindows }
+  return { chrome, listeners, store, windows, removedWindows, tabMessages, tabs }
 }
 
 let loads = 0
@@ -43,9 +53,9 @@ const loadWorker = async () => {
   const fake = fakeChrome()
   globalThis.chrome = fake.chrome
   await import(`../extension/worker.js?${++loads}`)
-  const external = (message, origin = 'https://mc2.example.test') =>
+  const external = (message, origin = 'https://mc2.example.test', tab) =>
     new Promise((resolve) => {
-      const kept = fake.listeners.external[0](message, { origin }, resolve)
+      const kept = fake.listeners.external[0](message, { origin, tab }, resolve)
       assert.equal(kept, true)
     })
   const internal = (
@@ -162,16 +172,25 @@ test('the confirmation window lists the items and answers', async () => {
       this.listeners[type] = fn
     },
   })
-  ;['origin', 'title', 'items', 'gone', 'claim', 'cancel'].forEach(
+  ;['origin', 'title', 'items', 'gone', 'claim', 'cancel', 'close'].forEach(
     (id) => (nodes[id] = element('x')),
   )
   const sent = []
   let closed = false
   globalThis.location = { hash: '#req-1' }
   globalThis.window = { close: () => (closed = true) }
-  globalThis.document = { getElementById: (id) => nodes[id], createElement: element }
+  globalThis.window.top = globalThis.window
+  globalThis.document = {
+    getElementById: (id) => nodes[id],
+    createElement: element,
+    addEventListener: () => {},
+    documentElement: { scrollHeight: 300 },
+    body: {},
+  }
+  const ports = []
   globalThis.chrome = {
     runtime: {
+      connect: (info) => ports.push(info),
       sendMessage: async (message) => {
         sent.push(message)
         return message.type === 'get'
@@ -201,9 +220,69 @@ test('the confirmation window lists the items and answers', async () => {
   )
   nodes.claim.listeners.click()
   await tick()
+  assert.deepEqual(ports, [{ name: 'req-1' }])
   assert.deepEqual(sent, [
+    { type: 'resize', request: 'req-1', height: 300 },
     { type: 'get', request: 'req-1' },
     { type: 'answer', request: 'req-1', confirmed: true },
   ])
   assert.equal(closed, true)
+})
+
+const CONFIRM = 'chrome-extension://ext-id/confirm.html'
+
+// A port of the confirmation page, as the worker sees it.
+const port = (w, name, url = `${CONFIRM}#${name}`) => {
+  const gone = []
+  w.listeners.connect.forEach((fn) =>
+    fn({ name, sender: { id: 'ext-id', url }, onDisconnect: { addListener: (f) => gone.push(f) } }),
+  )
+  return () => gone.forEach((f) => f())
+}
+
+test('a claim shows the panel in the tab, and Claim takes it away', async () => {
+  const w = await loadWorker()
+  const claims = []
+  rc2(claims)
+  const answer = w.external({ op: 'claimTasks', ids: [5] }, undefined, { id: 9 })
+  while (w.tabMessages.length === 0) await tick()
+  const [[tabId, show, options]] = w.tabMessages
+  assert.deepEqual([tabId, show.type, options], [9, 'panel-show', { frameId: 0 }])
+  assert.equal(w.windows.length, 0)
+  const { request } = show
+  port(w, request)
+  assert.equal(await w.internal({ type: 'resize', request, height: 321 }), 'no answer')
+  assert.deepEqual(w.tabMessages[1], [
+    9,
+    { type: 'panel-resize', request, height: 321 },
+    { frameId: 0 },
+  ])
+  assert.equal(await w.internal({ type: 'answer', request, confirmed: true }), true)
+  assert.deepEqual(await answer, { ok: true, data: [{ id: 5, ok: true, status: 200 }] })
+  assert.deepEqual(claims, [5])
+  assert.deepEqual(w.tabMessages[2], [9, { type: 'panel-hide', request }, { frameId: 0 }])
+})
+
+test('a panel that goes away cancels the claim', async () => {
+  const w = await loadWorker()
+  const claims = []
+  rc2(claims)
+  const answer = w.external({ op: 'claimTasks', ids: [5] }, undefined, { id: 9 })
+  while (w.tabMessages.length === 0) await tick()
+  const { request } = w.tabMessages[0][1]
+  // A port from another page does not hold a claim.
+  port(w, request, 'https://mc2.example.test/')()
+  const drop = port(w, request)
+  drop()
+  assert.deepEqual(await answer, { ok: false, status: 499, error: 'the pilot cancelled the claim' })
+  assert.deepEqual(claims, [])
+})
+
+test('a tab with no content script gets the window', async () => {
+  const w = await loadWorker()
+  w.tabs.live = false
+  rc2([])
+  w.external({ op: 'claimTasks', ids: [5] }, undefined, { id: 9 })
+  while (w.windows.length === 0) await tick()
+  assert.ok(w.windows[0].url.startsWith(`${CONFIRM}#`))
 })
