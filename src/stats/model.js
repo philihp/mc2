@@ -262,9 +262,15 @@ export const pilotStats = (routes) => (tasks) => {
     m3: sumOf('m3')(tasks),
     lykm3: sumOf('lykm3')(tasks),
     averageLy: located.length ? mean(map(prop('ly'), located)) : null,
-    // The three most distant systems, each with its first task and the way there.
+    // The three most distant systems, each with one task and the way there.
+    // The task that stands for a system: one with a cargo, then one that is
+    // not a shuttle task, then the first.
     distant: pipe(
-      sortWith([ascend(prop('at')), ascend(prop('id'))]),
+      sortWith([
+        ascend((t) => (t.kind !== null ? 0 : SHUTTLE_TYPES.includes(t.type) ? 2 : 1)),
+        ascend(prop('at')),
+        ascend(prop('id')),
+      ]),
       uniqBy(prop('systemId')),
       sortWith([descend(prop('ly')), ascend(prop('systemName'))]),
       take(3),
