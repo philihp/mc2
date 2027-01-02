@@ -8,11 +8,11 @@ with `pnpm build:store`; it writes `dist-extension.zip`.
 **Name:** Mission Control for RC2
 
 **Summary (132 characters or fewer):**
-Reads GSOL citadel fuel tasks from RC2 with your own login, so the Mission Control site can plan fuel missions.
+Reads citadel fuel tasks from RC2 with your own login, so the Mission Control site can plan fuel missions.
 
 **Description:**
 
-Mission Control plans fuel missions for GSOL citadels. This extension connects
+Mission Control plans fuel missions for alliance infrastructure. This extension connects
 the Mission Control site (https://mc2.edencom.link) to RC2.
 
 - It reads the open citadel fuel tasks from rc2.goonfleet.com with your own RC2
@@ -45,7 +45,7 @@ and no analytics. Your data stays in your browser.
 
 **Single purpose:**
 Connect the Mission Control site to RC2 and, if the pilot wants, to the pilot's
-EVE character data on Edencom Link, so that the site can plan GSOL citadel fuel
+EVE character data on Edencom Link, so that the site can plan citadel fuel
 missions.
 
 **Permission justification:**
@@ -83,7 +83,7 @@ And certify:
 
 ## Distribution
 
-**Visibility:** Unlisted until the GSOL or RC2 administrators approve. Then
+**Visibility:** Unlisted until the RC2 administrators approve. Then
 Public.
 
 ## Extension ID

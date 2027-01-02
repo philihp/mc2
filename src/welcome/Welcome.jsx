@@ -226,9 +226,9 @@ const Welcome = () => {
       <section>
         <h2>Fuel missions, planned in your browser.</h2>
         <p>
-          Mission Control reads the GSOL fuel tasks from RC2, and your cyno characters from Edencom
-          Link if you connect it. Your browser does all the work. There is no server between you and
-          your data.
+          Mission Control reads the alliance infrastructure fuel tasks from RC2, and your cyno
+          characters from Edencom Link if you connect it. Your browser does all the work. There is
+          no server between you and your data.
         </p>
         <p>
           <a href={EXTENSION_URL}>Add the extension</a> | <a href="/">Open Mission Control</a> |{' '}
