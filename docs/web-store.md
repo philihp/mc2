@@ -33,13 +33,13 @@ and no analytics. Your data stays in your browser.
 
 **Graphics:**
 
-- Icon: `extension/icons/icon-128.png`
-- Screenshots (1280 × 800): `store-assets/screenshot-1280x800.png` (Plan) and
-  `store-assets/screenshot-fly-1280x800.png` (Fly). Take new ones of
-  https://mc2.edencom.link/?demo (it uses invented data). Never use a
+- Icon: `extension/icons/icon-128.png`. The source is `store-assets/icon.png`,
+  the alliance logo from the EVE image server.
+- Screenshots (1280 × 800), in this order: `store-assets/screenshot-1-dispatch.png`,
+  `screenshot-2-mission.png`, `screenshot-3-claim.png` and
+  `screenshot-4-active-mission.png`. They use invented data. Never use a
   screenshot with real RC2 data.
-- Small promo tile (440 × 280): `store-assets/promo-440x280.png`, rendered
-  from `store-assets/promo.svg`.
+- Small promo tile (440 × 280): `store-assets/promo-440x280.png`, from `promo.svg`
 
 ## Privacy practices
 
