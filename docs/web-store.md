@@ -8,11 +8,11 @@ with `pnpm build:store`; it writes `dist-extension.zip`.
 **Name:** Mission Control for RC2
 
 **Summary (132 characters or fewer):**
-Reads GSOL citadel fuel tasks from RC2 with your own login, so the Mission Control site can plan fuel missions.
+Reads citadel fuel tasks from RC2 with your own login, so the Mission Control site can plan fuel missions.
 
 **Description:**
 
-Mission Control plans fuel missions for GSOL citadels. This extension connects
+Mission Control plans fuel missions for alliance infrastructure. This extension connects
 the Mission Control site (https://mc2.edencom.link) to RC2.
 
 - It reads the open citadel fuel tasks from rc2.goonfleet.com with your own RC2
@@ -33,19 +33,19 @@ and no analytics. Your data stays in your browser.
 
 **Graphics:**
 
-- Icon: `extension/icons/icon-128.png`
-- Screenshots (1280 × 800): `store-assets/screenshot-1280x800.png` (Plan) and
-  `store-assets/screenshot-fly-1280x800.png` (Fly). Take new ones of
-  https://mc2.edencom.link/?demo (it uses invented data). Never use a
+- Icon: `extension/icons/icon-128.png`. The source is `store-assets/icon.png`,
+  the alliance logo from the EVE image server.
+- Screenshots (1280 × 800), in this order: `store-assets/screenshot-1-dispatch.png`,
+  `screenshot-2-mission.png`, `screenshot-3-claim.png` and
+  `screenshot-4-active-mission.png`. They use invented data. Never use a
   screenshot with real RC2 data.
-- Small promo tile (440 × 280): `store-assets/promo-440x280.png`, rendered
-  from `store-assets/promo.svg`.
+- Small promo tile (440 × 280): `store-assets/promo-440x280.png`, from `promo.svg`
 
 ## Privacy practices
 
 **Single purpose:**
 Connect the Mission Control site to RC2 and, if the pilot wants, to the pilot's
-EVE character data on Edencom Link, so that the site can plan GSOL citadel fuel
+EVE character data on Edencom Link, so that the site can plan citadel fuel
 missions.
 
 **Permission justification:**
@@ -83,7 +83,7 @@ And certify:
 
 ## Distribution
 
-**Visibility:** Unlisted until the GSOL or RC2 administrators approve. Then
+**Visibility:** Unlisted until the RC2 administrators approve. Then
 Public.
 
 ## Extension ID

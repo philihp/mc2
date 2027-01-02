@@ -64,7 +64,7 @@ console.log(`dist-extension/ built for ${manifest.externally_connectable.matches
 if (store) {
   const zip = new URL('../dist-extension.zip', import.meta.url)
   rmSync(zip, { force: true })
-  execFileSync('zip', ['-r', '-X', '-q', fileURLToPath(zip), '.', '-x', 'icons/icon.svg'], {
+  execFileSync('zip', ['-r', '-X', '-q', fileURLToPath(zip), '.'], {
     cwd: fileURLToPath(out),
   })
   console.log('dist-extension.zip is ready for the Chrome Web Store')
